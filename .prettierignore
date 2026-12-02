@@ -12,3 +12,6 @@ templates/*/dist
 CLAUDE-SECURITY-*
 *-VOTES.json
 .claude/worktrees
+# Architekturkarte: groma.md ist der einzige Schreiber dieser Dateien und
+# bestimmt ihr Format selbst (Tabellen, Frontmatter).
+groma
