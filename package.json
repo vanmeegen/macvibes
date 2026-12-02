@@ -34,6 +34,7 @@
     "baselines": "cd apps/server && bun run baselines",
     "router": "bun apps/server/local-router/run.ts",
     "docs:gen": "bun docs/zustandsmaschinen-gen.ts",
+    "groma": "bun scripts/groma.ts",
     "stress": "bun scripts/stress.ts"
   },
   "devDependencies": {
