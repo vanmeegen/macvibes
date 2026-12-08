@@ -430,8 +430,9 @@
     <p class="lede sub">
       Wie die drei Maschinen ineinandergreifen, wo sie sich synchronisieren, und welche Randfälle an
       den Nahtstellen sauber abgedeckt sind — und welche bewusst offen bleiben. Beschrieben ist der
-      <b>Ist-Zustand des Codes</b>, verifiziert durch zwei adversariale Audit-Durchgänge (der zweite
-      gezielt gegen die Fixes des ersten). Stand: 2026-08-16.
+      <b>Ist-Zustand des Codes</b>, verifiziert durch drei adversariale Audit-/Härtungsrunden (zwei
+      im August, die dritte im November 2026: <code>docs/haertung-turn-und-vm-2026-11.md</code>).
+      Stand: 2026-12-08, <code>main</code>.
     </p>
     <nav class="toc">
       <a href="#diagramm">Diagramm</a><a href="#lesen">Lesehilfe</a
@@ -787,7 +788,7 @@
           stroke-width="1.8"
           marker-end="url(#ah-B9700C)"
         />
-        <rect x="498.75" y="213" width="214.5" height="15" rx="3" fill="#FAFBFC" opacity=".95" />
+        <rect x="472.2" y="213" width="267.6" height="15" rx="3" fill="#FAFBFC" opacity=".95" />
         <text
           x="606"
           y="224"
@@ -797,16 +798,17 @@
           font-weight="600"
           fill="#B9700C"
         >
-          stop / Grace / Idle / LRU / Heilung
+          stop / Grace / Idle / LRU / Heilung / Abriss
         </text>
         <text x="596" y="252" font-size="10.5" fill="#B9700C" opacity=".95">
-          beim Verlassen von running: previewStatus→„stopped“ · currentHandle.abort()
+          beim Verlassen von running: previewStatus→„stopped“ · Turn endet indirekt (abort nur bei
+          Löschen) · onBeforeStop/onAfterStop-Commits
         </text>
         <rect
           x="58"
-          y="452"
+          y="440"
           width="250"
-          height="132"
+          height="160"
           rx="7"
           fill="#FCF4E6"
           stroke="#B9700C"
@@ -815,7 +817,7 @@
         />
         <text
           x="69"
-          y="469"
+          y="457"
           font-family="ui-sans-serif,system-ui,sans-serif"
           font-size="11.5"
           font-weight="700"
@@ -825,7 +827,7 @@
         </text>
         <text
           x="69"
-          y="483.5"
+          y="471.5"
           font-family="ui-sans-serif,system-ui,sans-serif"
           font-size="10.3"
           font-weight="400"
@@ -835,53 +837,63 @@
         </text>
         <text
           x="69"
-          y="498"
+          y="486"
           font-family="ui-sans-serif,system-ui,sans-serif"
           font-size="10.3"
           font-weight="400"
           fill="#5B6675"
         >
-          turn/warmup aktiv ⇒ isBusy() ⇒ Grace
+          turn/warmup/Ende-Hook ⇒ isBusy() ⇒
         </text>
         <text
           x="69"
-          y="512.5"
+          y="500.5"
           font-family="ui-sans-serif,system-ui,sans-serif"
           font-size="10.3"
           font-weight="400"
           fill="#5B6675"
         >
-          &amp; Eviction aufgeschoben
+          Grace, Idle &amp; Eviction aufgeschoben
         </text>
         <text
           x="69"
-          y="527"
+          y="515"
           font-family="ui-sans-serif,system-ui,sans-serif"
           font-size="10.3"
           font-weight="400"
           fill="#5B6675"
         >
-          idleTimer: kein Aufschub
+          Verdacht (Daemon weg / restarting) ⇒
         </text>
         <text
           x="69"
-          y="541.5"
+          y="529.5"
           font-family="ui-sans-serif,system-ui,sans-serif"
           font-size="10.3"
           font-weight="400"
           fill="#5B6675"
         >
-          detachForReload: nur Timer, VM lebt
+          VM-Check im enter ⇒ Heilung (2 min)
         </text>
         <text
           x="69"
-          y="556"
+          y="544"
           font-family="ui-sans-serif,system-ui,sans-serif"
           font-size="10.3"
           font-weight="400"
           fill="#5B6675"
         >
-          enter bei kaputter VM ⇒ Heilung (gedeckelt)
+          Daemon-Abriss ⇒ 10 s ⇒ Check ⇒ Heilung
+        </text>
+        <text
+          x="69"
+          y="558.5"
+          font-family="ui-sans-serif,system-ui,sans-serif"
+          font-size="10.3"
+          font-weight="400"
+          fill="#5B6675"
+        >
+          detachForReload: abgekoppelt, VM lebt
         </text>
         <rect
           x="344"
@@ -914,7 +926,7 @@
           font-weight="600"
           fill="#3B41B0"
         >
-          Agent-Turn · services/chatService.ts
+          Agent-Turn · services/chatService.ts + chat/*
         </text>
         <circle cx="368" cy="372" r="6" fill="#3B41B0" />
         <rect
@@ -1251,7 +1263,7 @@
           font-weight="700"
           fill="#3B41B0"
         >
-          Sub-Maschine: Daemon-Verbindung — agentGateway ⇄ daemon/main.ts
+          Sub-Maschine: Daemon-Verbindung — agentGateway ⇄ daemon/gatewayConnection.ts
         </text>
         <circle cx="408" cy="589" r="6" fill="#3B41B0" />
         <rect
@@ -1381,15 +1393,7 @@
           stroke-dasharray="5 4"
           marker-end="url(#ah-B32530)"
         />
-        <rect
-          x="579.7"
-          y="605"
-          width="208.60000000000002"
-          height="15"
-          rx="3"
-          fill="#FAFBFC"
-          opacity=".95"
-        />
+        <rect x="526.6" y="605" width="314.8" height="15" rx="3" fill="#FAFBFC" opacity=".95" />
         <text
           x="684"
           y="616"
@@ -1399,12 +1403,16 @@
           font-weight="600"
           fill="#B32530"
         >
-          close 1006 → abandonTurn + Backoff
+          close / Pong-Wächter → abandonTurn + Backoff 0,5–8 s
         </text>
-        <text x="920" y="574" font-size="10.3" fill="#5B6675">ersetzt alte Verbindung (4000)</text>
+        <text x="920" y="574" font-size="10.3" fill="#5B6675">
+          ersetzt alte Verbindung (4000) · Abbau 4001
+        </text>
         <text x="920" y="590" font-size="10.3" fill="#5B6675">Ping/Pong + turn-started-ACK</text>
         <text x="920" y="606" font-size="10.3" fill="#5B6675">(gegen msb-NAT)</text>
-        <text x="920" y="622" font-size="10.3" fill="#5B6675">Nachzügler bis result verworfen</text>
+        <text x="920" y="622" font-size="10.3" fill="#5B6675">
+          Nachzügler: max 5 s, dann frische Query
+        </text>
         <rect
           x="1104"
           y="520"
@@ -1434,7 +1442,7 @@
           font-weight="400"
           fill="#5B6675"
         >
-          vor 1. Event: coldStart / firstEvent
+          1. Event: coldStart (ohne Resume) / firstEvent
         </text>
         <text
           x="1115"
@@ -1953,7 +1961,10 @@
           <b>Grace-Timer</b> beim letzten Betrachter; <code>isBusy()</code> schiebt ihn auf — ein
           laufender Turn wird nie gekillt.
         </li>
-        <li><b>Idle-Timer</b> hält die VM nur begrenzt am Leben; <em>kein</em> isBusy-Aufschub.</li>
+        <li>
+          <b>Idle-Timer</b> hält die VM nur begrenzt am Leben; isBusy schiebt auch ihn auf (wie
+          Grace) — kein Stopp unter laufender Arbeit.
+        </li>
         <li>
           <b>viewers-Set (H11):</b> pro Verbindung, überlebt einen VM-Stopp (folgt der Subscription,
           nicht der VM).
@@ -1963,20 +1974,33 @@
           <code>starting</code>, nie beschäftigte.
         </li>
         <li>
-          <b>Heilung beim Wieder-Öffnen:</b> meldet der Handle <code>failed</code> oder hat der
-          VM-Touch die VM als verschwunden gemeldet, macht <code>enter</code> einen ordentlichen
-          Stop→Neustart — gedeckelt (eine Heilung pro Sperrfrist), nie unter einem laufenden Turn.
+          <b>Heilung:</b> bei Verdacht (Daemon getrennt oder Preview <code>restarting</code>) prüft
+          <code>enter</code> die VM synchron im Pfad; eine tote oder <code>failed</code>-VM wird per
+          Stop→Neustart geheilt — gedeckelt (2-min-Sperrfrist), nie unter laufender Arbeit. Ein
+          Daemon-Abriss stößt die Prüfung auch ohne enter an (10-s-Frist): bei offenem Tab Neustart,
+          sonst Stopp.
+        </li>
+        <li>
+          <b>Auto-Commit dreifach:</b> vor dem Frischstart (verwaiste VM), vor dem Stopp und —
+          <code>onAfterStop</code> — nach dem VM-Ende; alle Commits pro Projekt seriell in einer
+          Kette. Löschen und Herunterfahren verriegeln neue Starts
+          (<code>wirdGeloescht</code>/<code>faehrtHerunter</code>).
         </li>
         <li>
           <b>Zombie-Guard:</b> Grace-/Idle-Callbacks und der forget-Nachhol-Stopp prüfen, ob ihr
           Eintrag noch der registrierte ist — Timer toter Einträge stoppen keine neue VM.
         </li>
-        <li><b>detachForReload</b> räumt nur Host-Timer, killt keine VM (Hot-Reload).</li>
+        <li>
+          <b>detachForReload</b> killt keine VM, koppelt den alten Manager aber dauerhaft ab: keine
+          Timer mehr, keine neuen Starts (Hot-Reload).
+        </li>
       </ul>
     </div>
     <div class="mcard b">
       <span class="mtag b">B · AGENT-TURN</span>
-      <p class="sub" style="margin: 0.6rem 0 0"><code>services/chatService.ts</code> + Daemon</p>
+      <p class="sub" style="margin: 0.6rem 0 0">
+        <code>services/chatService.ts</code> + <code>services/chat/*</code> + Daemon
+      </p>
       <div class="flow">idle → queued → waiting → turn-active → done ∕ aborting ∕ failed</div>
       <ul>
         <li>
@@ -1999,7 +2023,13 @@
         </li>
         <li>
           <b>Zwei Begriffe:</b> <code>isTurnActive</code> (UI: „Agent arbeitet", Stop-Button) zählt
-          nur echte Turns; <code>isBusy</code> (Sandbox-Belegung) zusätzlich den Config-Warmup.
+          nur echte Turns; <code>isBusy</code> (Sandbox-Belegung) zusätzlich Config-Warmup und die
+          Auto-Commit-Phase am Turn-Ende.
+        </li>
+        <li>
+          <b>Abbruch gibt sofort frei:</b> interrupt/abandon räumen die Turn-Sperre des Daemons
+          unmittelbar; liefert die alte Query binnen 5 s kein <code>result</code>, wird sie
+          verworfen und der nächste Turn läuft auf frischer Query.
         </li>
         <li>
           <b>Session-Vertrag:</b> Folge-Turns reichen die persistierte Session-ID durch — Kontext
@@ -2033,6 +2063,10 @@
           <b>monit</b> in der VM: Zyklus 2 s, Port-Health nach 30×, Crash-Loop 5/40 →
           <code>unmonitor</code> ≙ <code>failed</code>.
         </li>
+        <li>
+          <b>Generationszähler:</b> eine laufende Probe überschreibt keinen frischeren Push — kein
+          Status-Flap, kein iframe-Remount beim Daemon-Comeback.
+        </li>
       </ul>
     </div>
   </div>
@@ -2042,11 +2076,9 @@
   <ul class="lede">
     <li><b>entry.</b> Sobald A <code>running</code> erreicht, werden B und C gemeinsam aktiv.</li>
     <li>
-      <b><code>isBusy()</code>.</b> Solange B in <code>turn-active</code> steht ODER ein
-      Config-Warmup läuft, meldet <code>isBusy()=true</code> — der Grace-Stopp von A schiebt sich
-      auf und die Eviction verschont die VM. So überlebt sie laufende Arbeit. (Der Idle-Stopp hat
-      bewusst <em>keinen</em> isBusy-Aufschub; gedeckelt ist er trotzdem, weil der Chat-Watchdog
-      Event-Stille unterhalb der Idle-Frist abbricht.)
+      <b><code>isBusy()</code>.</b> Solange B in <code>turn-active</code> steht, ein Config-Warmup
+      läuft oder der Turn-Ende-Auto-Commit arbeitet, meldet <code>isBusy()=true</code> — Grace-,
+      Idle-Stopp und Eviction von A schieben sich auf. So überlebt die VM laufende Arbeit.
     </li>
     <li>
       <b>Viewer-Refcount.</b> <code>enter</code>/<code>leave</code> der Chat-Subscription armieren
@@ -2056,7 +2088,9 @@
       <b>Superzustands-Austritt.</b> Verlässt A <code>running</code>, wird C hart auf
       <code>stopped</code> gesetzt. B endet <em>indirekt</em>: der Gateway-Socket des Daemons
       schließt (→ <code>turn-aborted</code>), spätestens greift der Chat-Watchdog — eine direkte
-      A→B-Abbruchkante gibt es nur bei <code>deleteProject</code> (s. Befundlage).
+      A→B-Abbruchkante gibt es nur bei <code>deleteProject</code> (s. Befundlage). Umgekehrt ist ein
+      Daemon-Abriss jetzt ein aktives Signal an A (Prüfung nach 10 s, Heilung oder Stopp); beim
+      Herunterfahren verriegelt <code>stopAll()</code> neue Starts.
     </li>
     <li>
       <b>Daemon-Gate.</b> Der Übergang <code>waiting → turn-active</code> in B wird erst
@@ -2064,11 +2098,13 @@
       auch einen Turn, der noch im Verbindungsaufbau hängt.
     </li>
     <li>
-      <b>Heilung.</b> Meldet C dauerhaft <code>failed</code> oder ist die VM laut Touch
-      verschwunden, macht der nächste <code>enter</code> in A einen Stop→Neustart — gedeckelt und
-      nie unter laufender Arbeit. Nach dem Einreihen einer Nachricht (und nach einem Resume) sichert
-      eine best-effort-Nachsorge <code>ensureRunning</code> gegen das Mikro-Fenster, in dem isBusy
-      noch false war.
+      <b>Heilung.</b> Meldet C <code>failed</code>, ist die VM verschwunden oder besteht Verdacht
+      (Daemon getrennt, Preview <code>restarting</code> — dann synchroner VM-Check im Pfad), macht
+      der nächste <code>enter</code> in A einen Stop→Neustart — gedeckelt und nie unter laufender
+      Arbeit; die Fehlzeile im Chat unterscheidet „Sandbox nicht erreichbar" von „API antwortet
+      nicht". Nach dem Einreihen einer Nachricht (und nach einem Resume) sichert eine
+      best-effort-Nachsorge <code>ensureRunning</code> gegen das Mikro-Fenster, in dem isBusy noch
+      false war.
     </li>
   </ul>
 
@@ -2076,64 +2112,23 @@
 
   <h2 id="randfaelle">Aktuelle Befundlage</h2>
   <p>
-    Zwei adversariale Audit-Durchgänge: der erste fand zehn Befunde (drei mittlere, sieben
-    niedrige), die test-first behoben wurden; der zweite prüfte gezielt die Nahtstellen UND die
-    Fixes selbst — und fand einen hohen, acht mittlere und ein Dutzend niedrige Punkte, von denen
-    die gravierendsten (der hohe, vier Fix-Nebenwirkungen, drei weitere mittlere) ebenfalls behoben
-    sind. Was hier steht, ist der Rest: <b>bekannte, bewusst offene Grenzen</b> — dokumentiert mit
-    Konstellation und Folge, damit sie niemand neu entdecken muss.
+    Drei adversariale Durchgänge: Die ersten beiden (August 2026) fanden und behoben zusammen gut
+    zwanzig Befunde; die dritte Härtungsrunde (November 2026,
+    <code>docs/haertung-turn-und-vm-2026-11.md</code> mit Umsetzungsstand-Tabelle A1–A4/B1–B11) fand
+    im damaligen Stand nachträglich <b>drei hohe</b> Befunde — tote VM heilte nicht sofort (A1),
+    Warmup-Kollision (A2), Abbruch gab den Daemon-Turn nicht frei (A3) — und behob sie samt einem
+    Dutzend weiterer Punkte. Was hier steht, ist der Rest: <b>bekannte, bewusst offene Grenzen</b> —
+    dokumentiert mit Konstellation und Folge, damit sie niemand neu entdecken muss.
   </p>
 
   <div class="callout">
-    <b>Kein offener Befund der Stufe „hoch".</b> Die offenen Punkte sind selten, gedeckelt oder
-    kosmetisch; jeder hat einen dokumentierten Erholungsweg. Die Historie der behobenen Befunde
-    liegt in der Commit-Historie (Suche nach „Audit" bzw. den Befund-Kürzeln in den
-    Commit-Messages).
+    <b>Kein offener Befund der Stufe „hoch" oder „mittel"</b> — bis auf eine bewusste
+    Design-Abwägung (unten). Die offenen Punkte sind selten, gedeckelt oder kosmetisch; jeder hat
+    einen Erholungsweg. Die Historie der behobenen Befunde liegt in der Commit-Historie und der
+    Härtungs-Doku.
   </div>
 
-  <h3>Offen — mittel</h3>
-
-  <div class="finding med">
-    <div class="fh">
-      <span class="sev med">OFFEN · MITTEL</span>
-      <h3>„weiter" nach Verbindungsabriss kann in die Nachzügler-Sperre laufen</h3>
-    </div>
-    <p>
-      Reißt die Daemon-Verbindung während eines langen Tool-Calls, setzt
-      <code>abandonTurn</code> die Verwerfen-Sperre — das SDK liefert sein <code>result</code> aber
-      erst, wenn das Tool wirklich endet. Tippt der Nutzer sofort „weiter" (Resume, gleiche Query),
-      verschluckt die Sperre dessen Events, bis der 8-s-Watchdog abbricht; der zweite Versuch heilt
-      dann bewusst ohne SDK-Kontext (Kontext-Rekonstruktion aus der Historie).
-    </p>
-    <p>
-      <span class="lbl">Folge:</span> „weiter" braucht in diesem Fenster einen Fehlversuch extra und
-      setzt mit rekonstruiertem statt echtem Session-Kontext fort. Selbst-heilend, aber langsamer
-      als der Hinweis verspricht.
-      <span class="ref">daemon/daemonSession.ts (verwerfeBisResult) · chatService.ts (Retry)</span>
-    </p>
-  </div>
-
-  <div class="finding med">
-    <div class="fh">
-      <span class="sev med">OFFEN · MITTEL</span>
-      <h3>Dauer-<code>restarting</code> hat keinen Heilungspfad</h3>
-    </div>
-    <p>
-      <code>failed</code> erreicht den Host nur über einen frischen Daemon-Push (nur der Daemon
-      liest monit). Sterben Daemon <em>und</em> Dev-Server, während die VM als solche lebt, meldet
-      der Poller für immer <code>restarting</code> — die Heilung prüft aber nur
-      <code>failed</code>/„VM verschwunden". Verwandt: eine tote Ganz-VM wird erst vom
-      <em>nächsten</em> (gedrosselten) VM-Touch als verschwunden markiert — das erste Wieder-Öffnen
-      heilt also noch nicht, erst das folgende.
-    </p>
-    <p>
-      <span class="lbl">Folge:</span> Endlos-Spinner „Preview wird neu gestartet …" ohne
-      Handlungshinweis; Heilung erst über den Idle-Stopp (30 min) bzw. beim übernächsten Öffnen.
-      <span class="ref"
-        >previewStatusPush.ts · previewStatusPoller.ts · sandboxManager.ts (kaputt-Kriterium)</span
-      >
-    </p>
-  </div>
+  <h3>Offen — mittel (Design-Abwägung)</h3>
 
   <div class="finding med">
     <div class="fh">
@@ -2143,7 +2138,7 @@
     <p>
       Es gibt nur Inaktivitäts-Deckel, keinen Laufzeit-Deckel: ein Turn, der ununterbrochen Events
       liefert (legitim langer Lauf oder Endlos-Loop in der VM), hält <code>isBusy</code> beliebig
-      lange true, resettet den Idle-Timer mit und ist nie Eviction-Opfer. Mit
+      lange true — und schiebt damit Grace-, Idle-Stopp und Eviction auf. Mit
       <code>maxSandboxes</code> beschäftigten Projekten bekommt jeder weitere Nutzer
       <code>SandboxCapacityError</code>.
     </p>
@@ -2161,40 +2156,45 @@
       <div class="bd">
         <b>Keine direkte Abbruchkante</b> von Sandbox-Stopp zu laufendem Turn (nur
         <code>deleteProject</code> bricht aktiv ab). Ein Turn stirbt indirekt über den Socket-Close
-        bzw. den Watchdog; beim Disconnect läuft vorher noch ein voller Retry-Versuch gegen die
-        gestoppte VM („Verbindung verloren" + ~30 s Stille + Timeout-Zeile). Der Idle-Stopp hat
-        keinen isBusy-Guard — gedeckelt nur durch die Konfigurations-Invariante Watchdog-Frist &lt;
-        Idle-Frist.
+        bzw. den Watchdog; gegen eine gestoppte VM läuft noch ein Retry-Versuch (~30 s) — die
+        Fehlzeile nennt inzwischen die richtige Ursache („Sandbox nicht erreichbar"), und die
+        Abriss-Heilung läuft parallel im Hintergrund.
       </div>
     </div>
     <div class="low">
-      <div class="id">C-Flap</div>
+      <div class="id">weiter</div>
       <div class="bd">
-        <b>In-Flight-Probe vs. frischer Push:</b> ohne Generationszähler kann eine ältere,
-        scheiternde Probe einen gerade gemeldeten <code>ready</code>-Push überschreiben — das iframe
-        wird kurz ausgehängt und neu geladen (Client-State der Preview geht verloren). Genau im
-        Moment, in dem ein stummer Daemon zurückkommt.
-        <span class="ref">previewStatusPoller.ts</span>
-      </div>
-    </div>
-    <div class="low">
-      <div class="id">Shutd.</div>
-      <div class="bd">
-        <b><code>stopAll()</code> ist nicht gegen neue Starts abgedichtet:</b> der GraphQL-Server
-        lebt bis <code>process.exit</code> — ein <code>enterProject</code> während des
-        Herunterfahrens kann eine VM starten, die den Prozess überlebt (Orphan; den offenen Stand
-        rettet beim nächsten Start der onBeforeStart-Auto-Commit, die VM-eigene Idle-Frist räumt sie
-        ab).
+        <b>„weiter" unmittelbar nach einem Abbruch</b> mit wirklich hängender SDK-Query kostet einen
+        Fehlversuch: die Nachzügler-Frist verwirft die stumme Query nach 5 s, der Folgelauf setzt
+        mit Historie-Rekonstruktion statt echtem SDK-Kontext fort. Selbst-heilend, aber langsamer
+        als der „weiter"-Hinweis verspricht.
+        <span class="ref">daemon/daemonSession.ts · chat/turnAttempt.ts</span>
       </div>
     </div>
     <div class="low">
       <div class="id">git</div>
       <div class="bd">
-        <b>Auto-Commit-Pfade sind nicht gegeneinander serialisiert:</b> fällt ein
-        onBeforeStart-Commit in einen laufenden Turn-End-Commit desselben Projekts, scheitert
-        <code>git add</code> an <code>index.lock</code> — eine rote, aber folgenlose Fehlerzeile im
-        Chat. Ein <em>hängendes</em> git im onBeforeStart blockiert zudem einen Sandbox-Platz (das
-        starting-Fenster ist nie Eviction-Opfer).
+        <b>Hängendes git blockiert einen Platz:</b> die Auto-Commits sind pro Projekt seriell
+        verkettet (kein <code>index.lock</code>-Rennen mehr), aber ein wirklich HÄNGENDES git im
+        <code>onBeforeStart</code> hält das starting-Fenster offen — und starting ist nie
+        Eviction-Opfer.
+      </div>
+    </div>
+    <div class="low">
+      <div class="id">Shutd.</div>
+      <div class="bd">
+        <b>Beim SIGTERM bereits laufender Start</b> wird voll abgewartet (<code
+          >waitForSandboxReady</code
+        >
+        ist nicht abbrechbar); neue Starts verriegelt <code>stopAll()</code> inzwischen.
+      </div>
+    </div>
+    <div class="low">
+      <div class="id">Queue2</div>
+      <div class="bd">
+        <b>Zweite eingereihte Nachricht nach Server-Absturz bleibt unbeantwortet:</b>
+        <code>resumeUnansweredTurn</code> sieht nur die LETZTE Chat-Zeile — stürzt der Host mit zwei
+        wartenden Nachrichten ab, wird nur die letzte wieder aufgenommen.
       </div>
     </div>
     <div class="low">
@@ -2206,50 +2206,42 @@
       </div>
     </div>
     <div class="low">
-      <div class="id">Host</div>
+      <div class="id">ACK</div>
       <div class="bd">
-        <b>Nur Dev-Pfad (Host-Agent):</b> der <code>ClaudeAgentRunner</code> kann
-        <code>turn-aborted</code> mitten im Stream liefern, ohne ihn zu beenden — nach einem
-        Nutzer-Stop ist dann eine doppelte „Turn abgebrochen"-Zeile möglich (Watchdog nach 180 s).
-        Der VM-Produktivpfad (DaemonRunner) hält den Vertrag ein.
-      </div>
-    </div>
-    <div class="low">
-      <div class="id">Stop-5s</div>
-      <div class="bd">
-        <b>Stop-Latenz:</b> der Watchdog sammelt vor der Terminal-Zeile bis zu
-        <code>abortGraceMs</code> (5 s) späte Fehlertexte ein, verwirft sie beim Nutzer-Stop aber —
-        die Stop-Zeile erscheint entsprechend später, ein echter Ursachen-Text geht verloren.
+        <b>ACK-Fenster im Resume-Fall:</b> dauert der Verbindungsaufbau &gt; 3 s und ist die
+        Verbindung halbtot, feuert der Chat-Watchdog (8 s) vor dem ACK-Wächter und dessen
+        <code>invalidate</code> entfällt. Abgemildert durch den Pong-Wächter des Daemons und die
+        send-Drop-Erkennung des Gateways.
       </div>
     </div>
     <div class="low">
       <div class="id">Warmup</div>
       <div class="bd">
-        <b>Warmup-Randfälle:</b> <code>forget()</code> bricht einen laufenden Warmup nicht ab (er
-        arbeitet gegen ein gelöschtes Projekt weiter, folgenlos); nach einem Warmup-Timeout kann der
-        nächste echte Turn auf den noch belegten Daemon treffen → heilt über
-        <code>turn-rejected → shutdown</code>, kostet einen Daemon-Neustart.
+        <b><code>forget()</code> bricht einen laufenden Warmup nicht ab</b> — er arbeitet gegen ein
+        gelöschtes Projekt weiter (folgenlos; der Timeout räumt ihn spätestens ab).
       </div>
     </div>
     <div class="low">
-      <div class="id">ACK</div>
+      <div class="id">Stop-Txt</div>
       <div class="bd">
-        <b>ACK-Fenster im Resume-Fall:</b> dauert der Verbindungsaufbau &gt; 3 s und ist die
-        Verbindung halbtot, feuert der Chat-Watchdog (8 s) vor dem ACK-Wächter — das
-        <code>invalidate</code> der halbtoten Registrierung entfällt und der Retry kann dieselbe
-        Verbindung erwischen.
+        <b>Später Ursachen-Text geht nach einem Abbruch prinzipbedingt verloren</b> (der
+        Daemon-Runner beendet seinen Strom sofort; bewusst so belassen, s. Härtungs-Doku „Bewusst
+        nicht umgesetzt").
       </div>
     </div>
   </div>
 
   <h2 id="sauber">Was verifiziert dicht ist</h2>
-  <p>Vom zweiten Durchgang ausdrücklich als sauber bestätigt — mit dem tragenden Grund:</p>
+  <p>
+    Vom jüngsten Abgleich (Dezember 2026) ausdrücklich als dicht bestätigt — mit dem tragenden
+    Grund:
+  </p>
   <div class="clean">
     <ul>
       <li>
-        <b>Viewer-Refcount (H11):</b> alle vier Abbruchpfade rufen <code>leave</code>
-        (Wurf im enter, Client-Abbruch währenddessen, abort-Listener, releaseOnClose — das synchron
-        und ohne auf die Quelle zu warten); die Freigabe ist mengenbasiert idempotent. Kein
+        <b>Viewer-Refcount (H11):</b> alle Abbruchpfade rufen <code>leave</code>
+        (Wurf im enter, Client-Abbruch währenddessen, abort-Listener, releaseOnClose — synchron,
+        ohne auf die Quelle zu warten); die Freigabe ist mengenbasiert idempotent. Kein
         Verwaisungspfad.
       </li>
       <li>
@@ -2259,16 +2251,23 @@
         <code>acquire</code> auf den Stopp und trifft den frischen Daemon.
       </li>
       <li>
-        <b>isBusy über Turn-Grenzen:</b> <code>pumpRunning</code> bleibt über die gesamte
-        Queue-Abarbeitung inkl. Auto-Commit gesetzt — kein Fenster zwischen zwei eingereihten Turns.
-        Verwaiste Queues sind seit der Pump-Härtung ausgeschlossen (werfender Insert räumt seinen
-        Eintrag, werfende Hooks sprengen die Schleife nicht).
+        <b>Tote-VM-Erkennung dreifach:</b> synchroner VM-Check bei Verdacht im enter-Pfad,
+        Abriss-Signal des Gateways (10-s-Frist, Heilung oder Stopp) und der gedrosselte VM-Touch —
+        alles gedeckelt über die 2-min-Heilungs-Sperrfrist, nie unter isBusy.
       </li>
       <li>
-        <b>Abbruch im Verbindungs-Limbo:</b> <code>abort()</code> weckt den Runner-Generator auch in
-        <code>waitForConnection</code> (Race gegen ein Abort-Signal), der Strom endet mit genau
-        einem <code>turn-aborted</code>, Verlierer-Promises sind entschärft; vor der ersten
-        Iteration wird gar kein Waiter registriert.
+        <b>isBusy lückenlos:</b> <code>pumpRunning</code> deckt die gesamte Queue-Abarbeitung, der
+        Turn-Ende-Auto-Commit zählt mit, Grace- UND Idle-Timer schieben bei busy auf, und verwaiste
+        Queues sind ausgeschlossen (werfender Insert räumt seinen Eintrag, werfende Hooks sprengen
+        die Pump nicht).
+      </li>
+      <li>
+        <b>Abbruch-Semantik:</b> <code>abort()</code> weckt den Runner auch in
+        <code>waitForConnection</code>; der Daemon gibt die Turn-Sperre sofort frei und verwirft
+        eine stumme Query nach 5 s; Nachzügler der aufgegebenen Generation werden bis zu ihrem
+        <code>result</code> verworfen (Grenze vor dem „kein Turn"-Early-Return, Reset in allen
+        Pfaden); der Host-Dev-Runner nutzt dieselbe SDK-Abbildung — genau EIN
+        <code>turn-aborted</code> auf allen Pfaden.
       </li>
       <li>
         <b>Terminal-Zeilen-Invariante:</b> jeder Endpunkt eines Turns — Event, Watchdog (mit und
@@ -2277,14 +2276,10 @@
         immer ein finales <code>turnActive:false</code>.
       </li>
       <li>
-        <b>Nachzügler-Sperre (Daemon):</b> die Generationsgrenze wird vor dem „kein
-        Turn"-Early-Return geprüft, in allen Reset-Pfaden geräumt (result, Query-Ende,
-        Query-Neuaufbau) und unterdrückt das Query-Ende bewusst nicht.
-      </li>
-      <li>
         <b>ready-Gate und Push/Poll:</b> <code>ready</code> nur mit echter HTTP-Antwort,
-        <code>redirect: manual</code> gegen den H10-Rückweg; Push (15 s stale) schlägt Poll, frühe
-        Pushes gehen nicht verloren; der Superzustands-Austritt für C ist doppelt (Manager-Gate und
+        <code>redirect: manual</code> gegen den H10-Rückweg; Push (15 s stale) schlägt Poll, der
+        Generationszähler verhindert, dass eine laufende Probe einen frischeren Push überschreibt;
+        der Superzustands-Austritt für C ist doppelt (Manager-Gate und
         <code>poller.stop()</code>-Latch).
       </li>
       <li>
@@ -2292,12 +2287,15 @@
         tote VMs, Cookie-/Header-Sanitizing in beide Richtungen.
       </li>
       <li>
-        <b>Timer/Promise-Racen:</b> stop-während-start (Handle-Übergabe), Doppel-enter auf
-        stoppender VM, Grace+Idle-Doppelstopp — über <code>startPromise</code>/<code
-          >stopPromise</code
-        >
-        dedupliziert; die Timer-Callbacks und der forget-Nachhol-Stopp tragen Same-Object-Guards
-        (keine Zombie-Timer, kein forget-Leck, auch nicht im Fehlerpfad).
+        <b>Lebenszyklus-Verriegelungen:</b> <code>stopAll()</code> (mehrrundig, allSettled)
+        verriegelt neue Starts beim Herunterfahren; Löschen sperrt Starts bis <code>forget()</code>;
+        <code>detachForReload</code> koppelt den Alt-Manager dauerhaft ab; Timer-Callbacks und der
+        forget-Nachhol-Stopp tragen Same-Object-Guards (keine Zombie-Timer, kein forget-Leck).
+      </li>
+      <li>
+        <b>Auto-Commit-Kette:</b> alle Commits eines Projekts laufen seriell
+        (onBeforeStart/onBeforeStop/onAfterStop/Turn-Ende) — kein <code>index.lock</code>-Rennen;
+        onAfterStop sichert, was der Agent zwischen Stopp-Commit und VM-Ende noch schrieb.
       </li>
       <li>
         <b>Shutdown-Budgets:</b> Server-Schrittfristen und Skript-Grace kommen aus einer Formel,
@@ -2309,10 +2307,11 @@
   </div>
 
   <footer>
-    Dokumentation der macvibes-Laufzeit · Ist-Zustand, verifiziert durch zwei adversariale
-    Audit-Durchgänge (Stand 2026-08-16; behobene Befunde in der Commit-Historie). Diagramm generiert
-    aus <code>zustandsmaschinen-gen.ts</code> — bei Architektur-Änderungen bitte dort nachziehen und
-    die Befundlage aktualisieren. Datei-Referenzen relativ zu
-    <code>apps/server/src/</code> (Ausnahmen gekennzeichnet).
+    Dokumentation der macvibes-Laufzeit · Ist-Zustand, verifiziert durch drei adversariale
+    Audit-/Härtungsrunden (zuletzt abgeglichen 2026-12-08 gegen <code>main</code>; behobene Befunde
+    in der Commit-Historie und <code>docs/haertung-turn-und-vm-2026-11.md</code>). Diagramm
+    generiert aus <code>zustandsmaschinen-gen.ts</code> (<code>bun run docs:gen</code>) — bei
+    Architektur-Änderungen bitte dort nachziehen und die Befundlage aktualisieren. Datei-Referenzen
+    relativ zu <code>apps/server/src/</code> (Ausnahmen gekennzeichnet).
   </footer>
 </div>

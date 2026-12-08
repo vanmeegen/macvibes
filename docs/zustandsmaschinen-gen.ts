@@ -276,29 +276,39 @@ arrow(
     { x: 521, y: 208 },
   ],
   C.aLine,
-  'stop / Grace / Idle / LRU / Heilung',
+  'stop / Grace / Idle / LRU / Heilung / Abriss',
   { lx: 606, ly: 224 },
 );
 // on-exit-Notiz
 P(
-  `<text x="596" y="252" font-size="10.5" fill="${C.aLine}" opacity=".95">beim Verlassen von running: previewStatus→„stopped“ · currentHandle.abort()</text>`,
+  `<text x="596" y="252" font-size="10.5" fill="${C.aLine}" opacity=".95">beim Verlassen von running: previewStatus→„stopped“ · Turn endet indirekt (abort nur bei Löschen) · onBeforeStop/onAfterStop-Commits</text>`,
 );
 
 // ===== Maschine-A-Kopplungs-Chip (links) ====================================
-chip(58, 452, 250, 132, C.aLine, C.aFill, [
+chip(58, 440, 250, 160, C.aLine, C.aFill, [
   'Kopplung an Maschine A',
   'viewers (H11): enter/leave ⇒ Grace',
-  'turn/warmup aktiv ⇒ isBusy() ⇒ Grace',
-  '  & Eviction aufgeschoben',
-  'idleTimer: kein Aufschub',
-  'detachForReload: nur Timer, VM lebt',
-  'enter bei kaputter VM ⇒ Heilung (gedeckelt)',
+  'turn/warmup/Ende-Hook ⇒ isBusy() ⇒',
+  '  Grace, Idle & Eviction aufgeschoben',
+  'Verdacht (Daemon weg / restarting) ⇒',
+  '  VM-Check im enter ⇒ Heilung (2 min)',
+  'Daemon-Abriss ⇒ 10 s ⇒ Check ⇒ Heilung',
+  'detachForReload: abgekoppelt, VM lebt',
 ]);
 
 // ===== Region B: AGENT-TURN =================================================
 const rbX = 344,
   rbW = runW - 320; // 344..1528
-region(rbX, rbY, rbW, rbH, C.bLine, C.bBand, 'REGION B', 'Agent-Turn  ·  services/chatService.ts');
+region(
+  rbX,
+  rbY,
+  rbW,
+  rbH,
+  C.bLine,
+  C.bBand,
+  'REGION B',
+  'Agent-Turn  ·  services/chatService.ts + chat/*',
+);
 
 const ty0 = rbY + 70; // 346
 initialDot(rbX + 24, ty0 + 26, C.bLine);
@@ -356,7 +366,7 @@ P(
   `<rect x="${dX}" y="${dY}" width="${dW}" height="${dH}" rx="10" fill="#fff" stroke="${C.bLine}" stroke-width="1.4"/>`,
 );
 P(
-  `<text x="${dX + 14}" y="${dY + 19}" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="${C.bLine}">Sub-Maschine: Daemon-Verbindung — agentGateway ⇄ daemon/main.ts</text>`,
+  `<text x="${dX + 14}" y="${dY + 19}" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="${C.bLine}">Sub-Maschine: Daemon-Verbindung — agentGateway ⇄ daemon/gatewayConnection.ts</text>`,
 );
 initialDot(dX + 24, dY + 65, C.bLine);
 state('disc', dX + 40, dY + 42, 128, 46, C.bLine, C.bFill, 'disconnected');
@@ -372,24 +382,24 @@ arrow(
     Bt(box('disc')),
   ],
   C.tLine,
-  'close 1006 → abandonTurn + Backoff',
+  'close / Pong-Wächter → abandonTurn + Backoff 0,5–8 s',
   { lx: dX + 300, ly: dY + dH - 12, dash: '5 4' },
 );
 P(
-  `<text x="${dX + 536}" y="${dY + 50}" font-size="10.3" fill="${C.muted}">ersetzt alte Verbindung (4000)</text>`,
+  `<text x="${dX + 536}" y="${dY + 50}" font-size="10.3" fill="${C.muted}">ersetzt alte Verbindung (4000) · Abbau 4001</text>`,
 );
 P(
   `<text x="${dX + 536}" y="${dY + 66}" font-size="10.3" fill="${C.muted}">Ping/Pong + turn-started-ACK</text>`,
 );
 P(`<text x="${dX + 536}" y="${dY + 82}" font-size="10.3" fill="${C.muted}">(gegen msb-NAT)</text>`);
 P(
-  `<text x="${dX + 536}" y="${dY + 98}" font-size="10.3" fill="${C.muted}">Nachzügler bis result verworfen</text>`,
+  `<text x="${dX + 536}" y="${dY + 98}" font-size="10.3" fill="${C.muted}">Nachzügler: max 5 s, dann frische Query</text>`,
 );
 
 // Timeout-/Resume-Chip
 chip(tx, dY - 4, rbX + rbW - tx - 18, 112, C.bLine, C.bFill, [
   'Timeouts & Wiederaufnahme',
-  'vor 1. Event: coldStart / firstEvent',
+  '1. Event: coldStart (ohne Resume) / firstEvent',
   'danach: idle (slow-Var. für lok. Modelle)',
   'resumeUnansweredTurn beim Öffnen:',
   'letzte DB-User-Zeile → selbe turnId',

@@ -38,21 +38,22 @@
 <rect x="299.55" y="124" width="72.9" height="15" rx="3" fill="#FAFBFC" opacity=".95"/>
 <text x="336" y="135" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="600" fill="#B9700C">stop fertig</text>
 <path d="M 650 232 L 521 208" fill="none" stroke="#B9700C" stroke-width="1.8" marker-end="url(#ah-B9700C)"/>
-<rect x="498.75" y="213" width="214.5" height="15" rx="3" fill="#FAFBFC" opacity=".95"/>
-<text x="606" y="224" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="600" fill="#B9700C">stop / Grace / Idle / LRU / Heilung</text>
-<text x="596" y="252" font-size="10.5" fill="#B9700C" opacity=".95">beim Verlassen von running: previewStatus→„stopped“ · currentHandle.abort()</text>
-<rect x="58" y="452" width="250" height="132" rx="7" fill="#FCF4E6" stroke="#B9700C" stroke-width="1" stroke-dasharray="4 3"/>
-<text x="69" y="469" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5" font-weight="700" fill="#B9700C">Kopplung an Maschine A</text>
-<text x="69" y="483.5" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">viewers (H11): enter/leave ⇒ Grace</text>
-<text x="69" y="498" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">turn/warmup aktiv ⇒ isBusy() ⇒ Grace</text>
-<text x="69" y="512.5" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">  &amp; Eviction aufgeschoben</text>
-<text x="69" y="527" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">idleTimer: kein Aufschub</text>
-<text x="69" y="541.5" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">detachForReload: nur Timer, VM lebt</text>
-<text x="69" y="556" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">enter bei kaputter VM ⇒ Heilung (gedeckelt)</text>
+<rect x="472.2" y="213" width="267.6" height="15" rx="3" fill="#FAFBFC" opacity=".95"/>
+<text x="606" y="224" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="600" fill="#B9700C">stop / Grace / Idle / LRU / Heilung / Abriss</text>
+<text x="596" y="252" font-size="10.5" fill="#B9700C" opacity=".95">beim Verlassen von running: previewStatus→„stopped“ · Turn endet indirekt (abort nur bei Löschen) · onBeforeStop/onAfterStop-Commits</text>
+<rect x="58" y="440" width="250" height="160" rx="7" fill="#FCF4E6" stroke="#B9700C" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="69" y="457" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5" font-weight="700" fill="#B9700C">Kopplung an Maschine A</text>
+<text x="69" y="471.5" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">viewers (H11): enter/leave ⇒ Grace</text>
+<text x="69" y="486" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">turn/warmup/Ende-Hook ⇒ isBusy() ⇒</text>
+<text x="69" y="500.5" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">  Grace, Idle &amp; Eviction aufgeschoben</text>
+<text x="69" y="515" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">Verdacht (Daemon weg / restarting) ⇒</text>
+<text x="69" y="529.5" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">  VM-Check im enter ⇒ Heilung (2 min)</text>
+<text x="69" y="544" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">Daemon-Abriss ⇒ 10 s ⇒ Check ⇒ Heilung</text>
+<text x="69" y="558.5" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">detachForReload: abgekoppelt, VM lebt</text>
 <rect x="344" y="276" width="1184" height="384" rx="12" fill="#E4E6F8" fill-opacity=".3" stroke="#3B41B0" stroke-width="1.4"/>
 <rect x="344" y="276" width="184" height="26" rx="9" fill="#3B41B0"/>
 <text x="358" y="294" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" fill="#fff" letter-spacing=".6">REGION B</text>
-<text x="542" y="294" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="600" fill="#3B41B0">Agent-Turn  ·  services/chatService.ts</text>
+<text x="542" y="294" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="600" fill="#3B41B0">Agent-Turn  ·  services/chatService.ts + chat/*</text>
 <circle cx="368" cy="372" r="6" fill="#3B41B0"/>
 <rect x="390" y="346" width="112" height="52" rx="9" fill="#ECEDFB" stroke="#3B41B0" stroke-width="1.8"/>
 <text x="446" y="377" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13.5" font-weight="700" fill="#18202E">idle</text>
@@ -89,7 +90,7 @@
 <rect x="663.65" y="494" width="320.70000000000005" height="15" rx="3" fill="#FAFBFC" opacity=".95"/>
 <text x="824" y="505" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="600" fill="#3B41B0">Retry 1× (sawMeaningful = false · kein Nutzerabbruch)</text>
 <rect x="384" y="524" width="700" height="104" rx="10" fill="#fff" stroke="#3B41B0" stroke-width="1.4"/>
-<text x="398" y="543" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#3B41B0">Sub-Maschine: Daemon-Verbindung — agentGateway ⇄ daemon/main.ts</text>
+<text x="398" y="543" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" fill="#3B41B0">Sub-Maschine: Daemon-Verbindung — agentGateway ⇄ daemon/gatewayConnection.ts</text>
 <circle cx="408" cy="589" r="6" fill="#3B41B0"/>
 <rect x="424" y="566" width="128" height="46" rx="9" fill="#ECEDFB" stroke="#3B41B0" stroke-width="1.8"/>
 <text x="488" y="594" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13.5" font-weight="700" fill="#18202E">disconnected</text>
@@ -105,15 +106,15 @@
 <rect x="715.5" y="573" width="67" height="15" rx="3" fill="#FAFBFC" opacity=".95"/>
 <text x="749" y="584" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="600" fill="#3B41B0">open→ready</text>
 <path d="M 836 612 L 836 620 L 488 620 L 488 612" fill="none" stroke="#B32530" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah-B32530)"/>
-<rect x="579.7" y="605" width="208.60000000000002" height="15" rx="3" fill="#FAFBFC" opacity=".95"/>
-<text x="684" y="616" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="600" fill="#B32530">close 1006 → abandonTurn + Backoff</text>
-<text x="920" y="574" font-size="10.3" fill="#5B6675">ersetzt alte Verbindung (4000)</text>
+<rect x="526.6" y="605" width="314.8" height="15" rx="3" fill="#FAFBFC" opacity=".95"/>
+<text x="684" y="616" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" font-weight="600" fill="#B32530">close / Pong-Wächter → abandonTurn + Backoff 0,5–8 s</text>
+<text x="920" y="574" font-size="10.3" fill="#5B6675">ersetzt alte Verbindung (4000) · Abbau 4001</text>
 <text x="920" y="590" font-size="10.3" fill="#5B6675">Ping/Pong + turn-started-ACK</text>
 <text x="920" y="606" font-size="10.3" fill="#5B6675">(gegen msb-NAT)</text>
-<text x="920" y="622" font-size="10.3" fill="#5B6675">Nachzügler bis result verworfen</text>
+<text x="920" y="622" font-size="10.3" fill="#5B6675">Nachzügler: max 5 s, dann frische Query</text>
 <rect x="1104" y="520" width="406" height="112" rx="7" fill="#ECEDFB" stroke="#3B41B0" stroke-width="1" stroke-dasharray="4 3"/>
 <text x="1115" y="537" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5" font-weight="700" fill="#3B41B0">Timeouts &amp; Wiederaufnahme</text>
-<text x="1115" y="551.5" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">vor 1. Event: coldStart / firstEvent</text>
+<text x="1115" y="551.5" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">1. Event: coldStart (ohne Resume) / firstEvent</text>
 <text x="1115" y="566" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">danach: idle (slow-Var. für lok. Modelle)</text>
 <text x="1115" y="580.5" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">resumeUnansweredTurn beim Öffnen:</text>
 <text x="1115" y="595" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10.3" font-weight="400" fill="#5B6675">letzte DB-User-Zeile → selbe turnId</text>
