@@ -71,5 +71,8 @@ litellm_settings:
   telemetry: false
 
 general_settings:
-  # Lokal, kein Auth — macvibes' Proxy setzt zwar x-api-key, der Router ignoriert ihn.
-  master_key: null
+  # Pflicht: ohne Key nähme die Bridge jeden Request an (auch Admin-Endpunkte,
+  # CORS erlaubt jede Origin) — jede offene Webseite könnte sie samt Anbieter-
+  # Keys benutzen. run.ts setzt den Key aus <macvibesHome>/litellm.key, der
+  # Credential-Proxy schickt ihn als x-api-key (local-router/bridgeKey.ts).
+  master_key: os.environ/LITELLM_MASTER_KEY

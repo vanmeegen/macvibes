@@ -207,6 +207,13 @@ Anbieter aus ihrer Config.
 - **Config:** existiert `~/macvibes/litellm.yaml`, nutzt die Bridge NUR sie
   (upgrade-fest; abweichender Pfad über `MACVIBES_LITELLM_CONFIG`), sonst
   die mitgelieferte `litellm_config.yaml`.
+- **Abgesichert:** LiteLLM ist fest gepinnt (`local-router/litellmVersion.ts`;
+  eine abweichende venv wird beim Start auf die gepinnte Version gebracht —
+  2026 waren drei PyPI-Releases bösartig). Die Bridge nimmt nur Requests mit
+  ihrem Master-Key an (`~/macvibes/litellm.key`, beim ersten Start erzeugt,
+  nur für dich lesbar); der Credential-Proxy schickt ihn auf Routen zur Bridge
+  automatisch mit — der `apiKey` dort ist nur ein Platzhalter. Eine ältere
+  `litellm.yaml` mit `master_key: null` stellt der Start selbst um.
 - **Das lokale Qwen-Modell ist auch über die Bridge erreichbar** (Alias
   `Qwen3.8-27B-oQ4e-mtp` auf oMLX' OpenAI-Endpunkt `http://localhost:8000/v1`)
   — für Tools, die zwingend mit LiteLLM reden sollen. Der Agent selbst geht

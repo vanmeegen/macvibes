@@ -148,8 +148,9 @@ export function providerEnv(choice: ProviderChoice): Record<string, string> {
     case 'custom-openai': {
       // Key für die Bridge (liest ihn via `os.environ/<envVar>`) PLUS je Modell
       // eine Route auf die Bridge (s. ProviderChoice: der Proxy würde sonst an
-      // oMLX schicken). apiKey ist ein Platzhalter: die Bridge prüft keinen
-      // Key (master_key: null), aber der Proxy braucht eine „nutzbare" Route.
+      // oMLX schicken). apiKey ist ein Platzhalter für eine „nutzbare" Route:
+      // der Server ersetzt ihn beim Start durch den Master-Key der Bridge
+      // (<macvibesHome>/litellm.key, apps/server/local-router/bridgeKey.ts).
       const routes: ModelRoute[] = choice.modelle.map((modell) => ({
         prefix: modell.id,
         upstreamUrl: LITELLM_BRIDGE_URL,
