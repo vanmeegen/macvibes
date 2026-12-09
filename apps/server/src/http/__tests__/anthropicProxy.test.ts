@@ -265,7 +265,7 @@ describe('Modell-Routing (Modellwahl pro Chat: Claude API vs. lokaler Router)', 
     localSeen.length = 0;
 
     const response = await proxy(
-      vmRequest({}, bodyWithModel('Qwen3.8-27B-oQ4e-mtp')),
+      vmRequest({}, bodyWithModel('Qwen4-35B-A3B-4bit')),
       '/v1/messages',
     );
     expect(await response.json()).toEqual({ ok: true, upstream: 'local' });
@@ -621,9 +621,9 @@ describe('prepareRequestBody: Body genau einmal parsen', () => {
   });
 
   test('liest das Modell auch, wenn am Body nichts zu ändern ist', () => {
-    const body = JSON.stringify({ model: 'Qwen3.8-27B-oQ4e-mtp', thinking: { type: 'disabled' } });
+    const body = JSON.stringify({ model: 'Qwen4-35B-A3B-4bit', thinking: { type: 'disabled' } });
     const ergebnis = prepareRequestBody(body);
-    expect(ergebnis.model).toBe('Qwen3.8-27B-oQ4e-mtp');
+    expect(ergebnis.model).toBe('Qwen4-35B-A3B-4bit');
     expect(ergebnis.body).toBe(body);
   });
 

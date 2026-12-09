@@ -114,7 +114,7 @@ describe('loadClaudeModels', () => {
     expect(allAgentModels().map((m) => m.id)).toEqual([
       'claude-opus-6',
       'claude-haiku-6',
-      'Qwen3.8-27B-oQ4e-mtp',
+      'Qwen4-35B-A3B-4bit',
       'claude-fable-6',
     ]);
     expect(isKnownAgentModel('claude-sonnet-5-5')).toBe(false);
@@ -148,11 +148,15 @@ describe('loadClaudeModels', () => {
 describe('effectiveAgentModel', () => {
   test('ein Modell aus dem Katalog bleibt', () => {
     expect(effectiveAgentModel('claude-opus-5-5')).toBe('claude-opus-5-5');
-    expect(effectiveAgentModel('Qwen3.8-27B-oQ4e-mtp')).toBe('Qwen3.8-27B-oQ4e-mtp');
+    expect(effectiveAgentModel('Qwen4-35B-A3B-4bit')).toBe('Qwen4-35B-A3B-4bit');
   });
 
   test('ein Modell, das nicht (mehr) im Katalog steht, wird zum Default', () => {
     expect(effectiveAgentModel('claude-sonnet-5')).toBe(DEFAULT_AGENT_MODEL);
     expect(effectiveAgentModel(null)).toBe(DEFAULT_AGENT_MODEL);
+  });
+
+  test('das frühere lokale Modell (Qwen3.8 oQ4e) läuft lokal weiter, nicht in der Cloud', () => {
+    expect(effectiveAgentModel('Qwen3.8-27B-oQ4e-mtp')).toBe('Qwen4-35B-A3B-4bit');
   });
 });

@@ -90,7 +90,7 @@ const TURN = {
   prompt: 'Baue eine Todo-App',
   workspaceDir: '/host/pfad/egal',
   resumeSessionId: 'sess-1',
-  model: 'Qwen3.8-27B-oQ4e-mtp',
+  model: 'Qwen4-35B-A3B-4bit',
 };
 
 /** turnId des zuerst gesendeten start-turn-Kommandos. */
@@ -126,7 +126,7 @@ describe('DaemonAgentRunner', () => {
       kind: 'start-turn',
       prompt: 'Baue eine Todo-App',
       resumeSessionId: 'sess-1',
-      model: 'Qwen3.8-27B-oQ4e-mtp',
+      model: 'Qwen4-35B-A3B-4bit',
     });
     const turnId = start.kind === 'start-turn' ? start.turnId : '';
 

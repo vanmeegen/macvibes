@@ -20,9 +20,9 @@ model_list:
   # mit LiteLLM reden sollen). oMLX bietet parallel /v1/chat/completions
   # (OpenAI-Format), LiteLLM übersetzt Anthropic <-> OpenAI. Der Name ist
   # derselbe wie im Katalog (agentModel.ts) und wie in ~/.omlx/models.
-  - model_name: Qwen3.8-27B-oQ4e-mtp
+  - model_name: Qwen4-35B-A3B-4bit
     litellm_params:
-      model: openai/Qwen3.8-27B-oQ4e-mtp
+      model: openai/Qwen4-35B-A3B-4bit
       api_base: http://localhost:8000/v1
       api_key: omlx
 
@@ -62,7 +62,7 @@ model_list:
   # Ohne diesen Eintrag antwortet der Router darauf mit 400 → der Agent stolpert.
   - model_name: '*'
     litellm_params:
-      model: openai/Qwen3.8-27B-oQ4e-mtp
+      model: openai/Qwen4-35B-A3B-4bit
       api_base: http://localhost:8000/v1
       api_key: omlx
 
