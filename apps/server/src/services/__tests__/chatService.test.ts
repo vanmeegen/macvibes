@@ -1023,11 +1023,11 @@ describe('Modellwahl pro Projekt (Dropdown im Chat)', () => {
     const { owner, db, service, projectId } = await setup(cap.runner);
     await db
       .update(projects)
-      .set({ agentModel: 'Qwen3.8-27B-oQ4e-mtp' })
+      .set({ agentModel: 'Qwen4-35B-A3B-4bit' })
       .where(eq(projects.id, projectId));
     await service.sendMessage(owner, sendInput(projectId, 'Bau ein Board'));
     await waitFor(() => !service.isTurnActive(projectId));
-    expect(cap.model()).toBe('Qwen3.8-27B-oQ4e-mtp');
+    expect(cap.model()).toBe('Qwen4-35B-A3B-4bit');
   });
 
   test('ohne explizite Wahl läuft der Turn mit dem Default (Sonnet 5.5)', async () => {
@@ -1065,7 +1065,7 @@ describe('Modellwahl pro Projekt (Dropdown im Chat)', () => {
     const { owner, db, service, projectId } = await setup(runner);
     await db
       .update(projects)
-      .set({ agentModel: 'Qwen3.8-27B-oQ4e-mtp' })
+      .set({ agentModel: 'Qwen4-35B-A3B-4bit' })
       .where(eq(projects.id, projectId));
     await service.prewarm(owner, projectId, '/tmp/ws');
     await Bun.sleep(30);
@@ -1081,7 +1081,7 @@ describe('Modellwahl pro Projekt (Dropdown im Chat)', () => {
       .set({
         agentModel: 'claude-opus-5-5',
         claudeSessionId: 'qwen-session',
-        claudeSessionModel: 'Qwen3.8-27B-oQ4e-mtp',
+        claudeSessionModel: 'Qwen4-35B-A3B-4bit',
       })
       .where(eq(projects.id, projectId));
     await service.sendMessage(owner, sendInput(projectId, 'Weiter'));

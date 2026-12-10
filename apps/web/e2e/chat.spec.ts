@@ -109,12 +109,12 @@ test('Modellwahl: Default ist Sonnet 5.5, Wechsel persistiert über Reload', asy
   await expect(chatPage.modelSelect).toContainText('Claude Sonnet 5.5');
 
   // Umschalten auf das lokale Qwen-Modell …
-  await chatPage.selectModel('Qwen3.8-27B-oQ4e-mtp');
-  await expect(chatPage.modelSelect).toContainText('Qwen 3.8 27B (lokal, oMLX)');
+  await chatPage.selectModel('Qwen4-35B-A3B-4bit');
+  await expect(chatPage.modelSelect).toContainText('Qwen4 MoE Splash (lokal, oMLX)');
 
   // … und die Wahl ist persistent (DB, nicht nur UI-State).
   await page.reload();
-  await expect(chatPage.modelSelect).toContainText('Qwen 3.8 27B (lokal, oMLX)');
+  await expect(chatPage.modelSelect).toContainText('Qwen4 MoE Splash (lokal, oMLX)');
 
   // Zurück auf ein Claude-Modell.
   await chatPage.selectModel('claude-haiku-5-5');

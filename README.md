@@ -119,31 +119,38 @@ Modell braucht keinen Neubau. Lege `~/macvibes/claude-models.json` an (Vorlage:
 Das lokale Modell (Qwen über oMLX) und weitere Anbieter gehören nicht in diese
 Datei, siehe die folgenden Abschnitte.
 
-## Lokales Modell (oMLX + Qwen 3.8)
+## Lokales Modell (oMLX + Qwen4 MoE)
 
-Neben den Claude-Modellen steht im Chat-Dropdown **`Qwen 3.8 27B (lokal, oMLX)`**
-— ein Modell, das komplett auf dem Mac läuft. Es wird von
-[oMLX](https://github.com/jundot/omlx) serviert, das Anthropics
+Neben den Claude-Modellen steht im Chat-Dropdown **`Qwen4 MoE Splash (lokal, oMLX)`**
+— Qwen4-35B-A3B (Mixture of Experts, 3 B aktiv, 4-bit), komplett auf dem Mac.
+Es wird von [oMLX](https://github.com/jundot/omlx) serviert, das das Modell an
+die [Splash](https://github.com/incoai/splash)-Engine (DFlash2-Drafter)
+weiterreicht und Anthropics
 `/v1/messages` **nativ** spricht (Streaming, Tool-Calls, Thinking). Der
 Credential-Proxy schickt deshalb alle Nicht-Claude-Modelle ohne eigene Route
 direkt an `MACVIBES_LOCAL_UPSTREAM_URL` (Default `http://localhost:8000`); ein
 Übersetzer ist nicht nötig.
 
-Einrichtung (einmalig, ~17 GB Download) über das Schwesterprojekt
+Einrichtung (einmalig, ~33 GB Download, 48 GB RAM; Splash braucht M3+ und
+macOS 26.4+) über das Schwesterprojekt
 [mac-local-coding-agent](https://github.com/vanmeegen/mac-local-coding-agent):
 
 ```bash
 git clone https://github.com/vanmeegen/mac-local-coding-agent && cd mac-local-coding-agent
-./setup.sh      # brew tap jundot/omlx, Modell nach ~/.omlx/models, Lightning MTP + 128K Kontext
+./setup.sh      # oMLX + Splash, Qwen4 nach ~/.omlx/models, 128K Kontext
 ```
+
+Projekte, die noch das frühere lokale Modell `Qwen3.8-27B-oQ4e-mtp`
+gespeichert haben, laufen automatisch mit Qwen4 weiter (lokal, nicht in der
+Cloud).
 
 Danach läuft oMLX als brew-Service (`omlx start|stop|restart`, Admin-UI
 `http://localhost:8000/admin`). macvibes prüft beim Start `GET /health`; läuft
 dort schon etwas, wird es benutzt, sonst startet macvibes `omlx serve` selbst
 und überwacht es (`MACVIBES_LOCAL_SERVER_CMD`, Log `~/macvibes/local-router.log`).
-Gemessen auf einem M5 Pro 48 GB: ~31 tok/s Decode, Prefill 458 tok/s, und der
-Prefix-Cache von oMLX macht Folge-Turns mit 20–30k Token Kontext in Sekunden
-statt Minuten (`cache_read_input_tokens` ≈ 22k im zweiten Turn).
+Gemessen auf einem M5 Pro 48 GB: ~125 tok/s Decode (das frühere Qwen3.8-27B
+schaffte ~31), und der Prefix-Cache von oMLX macht Folge-Turns mit 20–30k
+Token Kontext in Sekunden statt Minuten.
 
 Der Katalogeintrag lebt in `apps/server/src/agent/agentModel.ts`; die id ist
 exakt der Modellname, den oMLX unter `/v1/models` führt. Ein anderes
@@ -207,8 +214,15 @@ Anbieter aus ihrer Config.
 - **Config:** existiert `~/macvibes/litellm.yaml`, nutzt die Bridge NUR sie
   (upgrade-fest; abweichender Pfad über `MACVIBES_LITELLM_CONFIG`), sonst
   die mitgelieferte `litellm_config.yaml`.
+- **Abgesichert:** LiteLLM ist fest gepinnt (`local-router/litellmVersion.ts`;
+  eine abweichende venv wird beim Start auf die gepinnte Version gebracht —
+  2026 waren drei PyPI-Releases bösartig). Die Bridge nimmt nur Requests mit
+  ihrem Master-Key an (`~/macvibes/litellm.key`, beim ersten Start erzeugt,
+  nur für dich lesbar); der Credential-Proxy schickt ihn auf Routen zur Bridge
+  automatisch mit — der `apiKey` dort ist nur ein Platzhalter. Eine ältere
+  `litellm.yaml` mit `master_key: null` stellt der Start selbst um.
 - **Das lokale Qwen-Modell ist auch über die Bridge erreichbar** (Alias
-  `Qwen3.8-27B-oQ4e-mtp` auf oMLX' OpenAI-Endpunkt `http://localhost:8000/v1`)
+  `Qwen4-35B-A3B-4bit` auf oMLX' OpenAI-Endpunkt `http://localhost:8000/v1`)
   — für Tools, die zwingend mit LiteLLM reden sollen. Der Agent selbst geht
   direkt zu oMLX.
 

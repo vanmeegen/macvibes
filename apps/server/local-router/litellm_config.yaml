@@ -20,9 +20,9 @@ model_list:
   # mit LiteLLM reden sollen). oMLX bietet parallel /v1/chat/completions
   # (OpenAI-Format), LiteLLM übersetzt Anthropic <-> OpenAI. Der Name ist
   # derselbe wie im Katalog (agentModel.ts) und wie in ~/.omlx/models.
-  - model_name: Qwen3.8-27B-oQ4e-mtp
+  - model_name: Qwen4-35B-A3B-4bit
     litellm_params:
-      model: openai/Qwen3.8-27B-oQ4e-mtp
+      model: openai/Qwen4-35B-A3B-4bit
       api_base: http://localhost:8000/v1
       api_key: omlx
 
@@ -62,7 +62,7 @@ model_list:
   # Ohne diesen Eintrag antwortet der Router darauf mit 400 → der Agent stolpert.
   - model_name: '*'
     litellm_params:
-      model: openai/Qwen3.8-27B-oQ4e-mtp
+      model: openai/Qwen4-35B-A3B-4bit
       api_base: http://localhost:8000/v1
       api_key: omlx
 
@@ -71,5 +71,8 @@ litellm_settings:
   telemetry: false
 
 general_settings:
-  # Lokal, kein Auth — macvibes' Proxy setzt zwar x-api-key, der Router ignoriert ihn.
-  master_key: null
+  # Pflicht: ohne Key nähme die Bridge jeden Request an (auch Admin-Endpunkte,
+  # CORS erlaubt jede Origin) — jede offene Webseite könnte sie samt Anbieter-
+  # Keys benutzen. run.ts setzt den Key aus <macvibesHome>/litellm.key, der
+  # Credential-Proxy schickt ihn als x-api-key (local-router/bridgeKey.ts).
+  master_key: os.environ/LITELLM_MASTER_KEY

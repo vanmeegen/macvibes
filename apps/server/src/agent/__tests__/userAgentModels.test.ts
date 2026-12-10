@@ -74,7 +74,7 @@ describe('parseUserAgentModels (Nutzer-Modelle aus <macvibesHome>/models.json)',
 
   test('Kollision mit eingebautem Modell: eingebauter Eintrag gewinnt, Warnung', () => {
     const raw = JSON.stringify([
-      { id: 'Qwen3.8-27B-oQ4e-mtp', label: 'Übernahmeversuch', slow: false },
+      { id: 'Qwen4-35B-A3B-4bit', label: 'Übernahmeversuch', slow: false },
     ]);
     const result = parseUserAgentModels(raw);
     expect(result.models).toEqual([]);
@@ -99,7 +99,7 @@ describe('registrierte Nutzer-Modelle erweitern den Katalog', () => {
       'claude-sonnet-5-5',
       'claude-haiku-5-5',
       'claude-opus-5-5',
-      'Qwen3.8-27B-oQ4e-mtp',
+      'Qwen4-35B-A3B-4bit',
       'openai/gpt-4o',
       'claude-fable-5-2',
     ]);

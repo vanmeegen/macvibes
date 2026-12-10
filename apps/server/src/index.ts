@@ -37,6 +37,7 @@ import { MODEL_SERVER_UNAVAILABLE, startModelServer } from './services/modelServ
 import { ShutdownSequence } from './shutdownSequence';
 import { FIXED_SHUTDOWN_STEP_TIMEOUTS_MS, sandboxShutdownBudgetMs } from '@macvibes/shared';
 import { initHotReload } from './devHotReload';
+import { bridgeKeySicherstellen, mitBridgeKey } from '../local-router/bridgeKey';
 
 // Dev-Hot-Reload (`bun --hot`): Bun führt dieses Modul bei jeder Quelldatei-
 // Änderung ERNEUT aus, im selben Prozess — die Listener der vorigen Ausführung
@@ -120,7 +121,11 @@ const anthropicProxy = createAnthropicProxy({
   // Zusatz-Routen (MACVIBES_MODEL_ROUTES) matchen davor.
   localUpstreamUrl: config.localModels.upstreamUrl,
   localApiKey: config.localModels.apiKey,
-  extraRoutes: config.modelRoutes,
+  // Routen zur LiteLLM-Bridge authentifizieren sich mit deren Master-Key
+  // (<macvibesHome>/litellm.key, derselbe, mit dem run.ts die Bridge startet).
+  extraRoutes: mitBridgeKey(config.modelRoutes, config.litellm.url, () =>
+    bridgeKeySicherstellen(config.macvibesHome),
+  ),
 });
 if (config.anthropic.oauthToken === null && config.anthropic.apiKey === null) {
   console.warn(

@@ -58,14 +58,27 @@ const BUILTIN_CLAUDE_MODELS: readonly AgentModelInfo[] = [
  * Das lokale Modell bleibt Code, nicht Konfiguration: an ihm hängen der
  * Modell-Server (oMLX) und das Routing im Credential-Proxy.
  *
- * Qwen3.8-27B (oQ4e + Lightning MTP) auf oMLX — die id ist exakt der
- * Modellname, den oMLX unter /v1/models führt (Verzeichnisname in
- * ~/.omlx/models). Der Credential-Proxy schickt alles ohne claude-Präfix an
- * MACVIBES_LOCAL_UPSTREAM_URL (Default: oMLX, http://localhost:8000).
+ * Qwen4-35B-A3B (MoE, 3B aktiv, 4-bit) — oMLX reicht es an die Splash-Engine
+ * mit DFlash2-Drafter weiter (~125 tok/s auf M5 Pro 48 GB, ~4x der früheren
+ * Qwen3.8-27B). Die id ist exakt der Modellname, den oMLX unter /v1/models
+ * führt (Verzeichnisname in ~/.omlx/models); Endpunkt, Prefix-Cache und
+ * /v1/messages bleiben die von oMLX. Der Credential-Proxy schickt alles ohne
+ * claude-Präfix an MACVIBES_LOCAL_UPSTREAM_URL (Default: oMLX,
+ * http://localhost:8000). `slow` bleibt: der erste Turn lädt ~30 GB Gewichte
+ * und befüllt den Cache mit Claude Codes großem System-Prompt.
  */
 const LOCAL_MODELS: readonly AgentModelInfo[] = [
-  { id: 'Qwen3.8-27B-oQ4e-mtp', label: 'Qwen 3.8 27B (lokal, oMLX)', slow: true },
+  { id: 'Qwen4-35B-A3B-4bit', label: 'Qwen4 MoE Splash (lokal, oMLX)', slow: true },
 ];
+
+/**
+ * Frühere lokale Modelle → ihr Nachfolger. Ein Projekt, das bewusst lokal lief,
+ * soll nach dem Modellwechsel lokal bleiben, statt still auf den Claude-Default
+ * (Cloud) zu fallen.
+ */
+const ABGELOESTE_LOKALE_MODELLE: Readonly<Record<string, string>> = {
+  'Qwen3.8-27B-oQ4e-mtp': 'Qwen4-35B-A3B-4bit',
+};
 
 /** Dropdown-Reihenfolge: normale Einträge, dann `mitte`, ganz unten `zuletzt`. */
 function sortiert(
@@ -224,12 +237,17 @@ export function defaultAgentModel(): string {
 
 /**
  * Das Modell, mit dem ein Projekt tatsächlich läuft: sein gespeichertes, wenn
- * es im Katalog steht, sonst der Default. So überlebt ein Projekt, dass sein
+ * es im Katalog steht; ein abgelöstes lokales Modell läuft mit seinem
+ * Nachfolger weiter; sonst der Default. So überlebt ein Projekt, dass sein
  * Modell aus der Liste genommen wurde, statt mit einem abgekündigten Modell an
  * der API zu scheitern.
  */
 export function effectiveAgentModel(gespeichert: string | null | undefined): string {
-  if (typeof gespeichert === 'string' && isKnownAgentModel(gespeichert)) return gespeichert;
+  if (typeof gespeichert === 'string') {
+    if (isKnownAgentModel(gespeichert)) return gespeichert;
+    const nachfolger = ABGELOESTE_LOKALE_MODELLE[gespeichert];
+    if (nachfolger !== undefined && isKnownAgentModel(nachfolger)) return nachfolger;
+  }
   return defaultAgentModel();
 }
 

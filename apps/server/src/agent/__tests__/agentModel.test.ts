@@ -15,9 +15,14 @@ describe('Modellkatalog (Modellwahl pro Chat)', () => {
       'claude-sonnet-5-5',
       'claude-haiku-5-5',
       'claude-opus-5-5',
-      'Qwen3.8-27B-oQ4e-mtp',
+      'Qwen4-35B-A3B-4bit',
       'claude-fable-5-2',
     ]);
+  });
+
+  test('das lokale Modell ist Qwen4 MoE (Splash hinter oMLX) und als lokal erkennbar', () => {
+    const lokal = AGENT_MODELS.find((m) => m.id === 'Qwen4-35B-A3B-4bit');
+    expect(lokal?.label).toBe('Qwen4 MoE Splash (lokal, oMLX)');
   });
 
   test('Fable trägt Sternchen und Kostenwarnung im Anzeigenamen', () => {
@@ -37,7 +42,7 @@ describe('Modellkatalog (Modellwahl pro Chat)', () => {
   });
 
   test('das lokale Qwen-Modell ist als langsam markiert, Claude-Modelle nicht', () => {
-    expect(isSlowAgentModel('Qwen3.8-27B-oQ4e-mtp')).toBe(true);
+    expect(isSlowAgentModel('Qwen4-35B-A3B-4bit')).toBe(true);
     expect(isSlowAgentModel('claude-sonnet-5-5')).toBe(false);
     expect(isSlowAgentModel('claude-haiku-5-5')).toBe(false);
     expect(isSlowAgentModel('claude-opus-5-5')).toBe(false);
@@ -45,7 +50,7 @@ describe('Modellkatalog (Modellwahl pro Chat)', () => {
 
   test('unbekannte Modelle werden erkannt (Validierung der Mutation)', () => {
     expect(isKnownAgentModel('claude-sonnet-5-5')).toBe(true);
-    expect(isKnownAgentModel('Qwen3.8-27B-oQ4e-mtp')).toBe(true);
+    expect(isKnownAgentModel('Qwen4-35B-A3B-4bit')).toBe(true);
     expect(isKnownAgentModel('gpt-5')).toBe(false);
     expect(isKnownAgentModel('')).toBe(false);
   });
@@ -53,7 +58,7 @@ describe('Modellkatalog (Modellwahl pro Chat)', () => {
   test('agentTimeoutsFor wählt langsame Timeouts nur für langsame Modelle', () => {
     const fast = { idleMs: 180_000, firstEventMs: 8_000, coldStartMs: 30_000 };
     const slow = { idleMs: 600_000, firstEventMs: 180_000, coldStartMs: 300_000 };
-    expect(agentTimeoutsFor('Qwen3.8-27B-oQ4e-mtp', fast, slow)).toEqual(slow);
+    expect(agentTimeoutsFor('Qwen4-35B-A3B-4bit', fast, slow)).toEqual(slow);
     expect(agentTimeoutsFor('claude-sonnet-5-5', fast, slow)).toEqual(fast);
     // Unbekannte Modelle (z. B. via Router ergänzt): konservativ langsam behandeln,
     // damit ein träges Fremdmodell nicht sofort abgebrochen wird.
