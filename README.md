@@ -157,10 +157,14 @@ Claude-Modelle; bei allen anderen nimmt es 1 Mio. Token an und fasst die
 Unterhaltung deshalb nie rechtzeitig zusammen — oMLX weist den Prompt vorher
 mit „Prompt is too long" ab. macvibes meldet dem SDK darum für alle
 Nicht-Claude-Modelle ein Fenster (`MACVIBES_LOCAL_CONTEXT_TOKENS` in
-`apps/server/.env`, Default 120000, passend zu 128K). Das SDK kompaktiert rund
-33k Token darunter. Wer in oMLX mehr erlaubt (`max_context_window` in
-`~/.omlx/model_settings.json`, dann `brew services restart omlx`), zieht den
-Wert nach — er muss unter dem oMLX-Limit bleiben, z. B. 256000 bei 262144.
+`apps/server/.env`, Default 256000). Das SDK kompaktiert rund 33k Token
+darunter. Der Wert muss unter dem Limit des Modell-Servers bleiben: in oMLX
+`max_context_window` in `~/.omlx/model_settings.json` auf 262144 setzen, dann
+`brew services restart omlx` (das Setup aus `mac-local-coding-agent` richtet
+128K ein — dann entweder dort anheben oder hier 120000 setzen). macvibes
+prüft das beim Start: es liest `GET /v1/models` des Modell-Servers (oMLX nennt
+sein Limit dort als `max_model_len`) und schreibt ins Log, ob das gemeldete
+Fenster passt — oder eine Warnung, wenn es das Limit übersteigt.
 Gemessen auf dem M5 Pro 48 GB: bei 258k Token Kontext noch ~90–100 tok/s
 (statt ~115 bei 110k), ein kalter Prompt dieser Länge braucht knapp 2 Minuten;
 512K läuft ebenfalls (~80 tok/s, kalt gut 4 Minuten). Die Änderung greift für

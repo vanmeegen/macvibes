@@ -97,7 +97,8 @@ export interface ServerConfig {
      * lokale Modelle gemeldet wird (agent/daemon/sdkEnv) — danach richtet sich
      * seine Auto-Compaction. Muss UNTER dem Limit des Modell-Servers liegen
      * (oMLX `max_context_window`), weil das SDK Tokens nur schätzt. Der Default
-     * passt zum Standard-Setup mit 128K.
+     * passt zu 256K (262144) im Modell-Server; der Start prüft den Wert gegen
+     * dessen Angabe (services/localContextCheck).
      */
     localContextTokens: number;
     /**
@@ -415,7 +416,7 @@ export function loadConfig(): ServerConfig {
       // Leer zählt als „nicht gesetzt": eine auskommentiert-leere Zeile soll die
       // eingebaute Anweisung nicht abschalten.
       appendSystemPrompt: Bun.env.MACVIBES_AGENT_APPEND_PROMPT || null,
-      localContextTokens: positiveInteger(envNumber('MACVIBES_LOCAL_CONTEXT_TOKENS')) ?? 120_000,
+      localContextTokens: positiveInteger(envNumber('MACVIBES_LOCAL_CONTEXT_TOKENS')) ?? 256_000,
       timeouts: {
         idleMs: envNumber('MACVIBES_AGENT_IDLE_TIMEOUT_MS'),
         firstEventMs: envNumber('MACVIBES_AGENT_FIRST_EVENT_TIMEOUT_MS'),

@@ -10,7 +10,7 @@ import { serveWebUi } from './http/staticFiles';
 import { join, resolve } from 'node:path';
 import type { Server } from 'bun';
 import { AGENT_GATEWAY_PATH, AgentGateway, type GatewaySocketData } from './agent/agentGateway';
-import { loadClaudeModels, loadUserAgentModels } from './agent/agentModel';
+import { allAgentModels, loadClaudeModels, loadUserAgentModels } from './agent/agentModel';
 import { ClaudeAgentRunner } from './agent/claudeRunner';
 import { buildDaemonBundle } from './agent/daemonBundle';
 import { DaemonAgentRunner } from './agent/daemonRunner';
@@ -34,6 +34,7 @@ import { ChatService } from './services/chatService';
 import { ensureBareRepo } from './core/gitService';
 import { startMirrorScheduler } from './services/mirrorService';
 import { MODEL_SERVER_UNAVAILABLE, startModelServer } from './services/modelServerService';
+import { pruefeLokalesKontextfenster } from './services/localContextCheck';
 import { ShutdownSequence } from './shutdownSequence';
 import { FIXED_SHUTDOWN_STEP_TIMEOUTS_MS, sandboxShutdownBudgetMs } from '@macvibes/shared';
 import { initHotReload } from './devHotReload';
@@ -181,6 +182,23 @@ const localRouterReady =
       })
     : Promise.resolve(MODEL_SERVER_UNAVAILABLE));
 hot.handOver.localRouter = localRouterReady;
+// Verifikation: passt das dem SDK gemeldete Kontextfenster zum Limit, das der
+// Modell-Server unter /v1/models nennt? Nur Meldung im Log, kein Startabbruch.
+void localRouterReady.then(async (handle) => {
+  if (handle.state === 'unavailable') return;
+  const ergebnisse = await pruefeLokalesKontextfenster({
+    upstreamUrl: config.localModels.upstreamUrl,
+    apiKey: config.localModels.apiKey,
+    configuredTokens: config.agent.localContextTokens,
+    modelIds: allAgentModels()
+      .map((m) => m.id)
+      .filter((id) => !id.startsWith('claude')),
+  });
+  for (const ergebnis of ergebnisse) {
+    if (ergebnis.level === 'warn') console.warn(`Achtung: ${ergebnis.message}`);
+    else console.log(ergebnis.message);
+  }
+});
 // Optionale LiteLLM-Bridge (OpenAI-kompatible Cloud-Anbieter): dieselbe
 // Überwachung, eigener Port/Log. Nur wenn konfiguriert (litellm.yaml vorhanden
 // oder MACVIBES_LITELLM_AUTOSTART=1) — das lokale Modell braucht sie nicht.

@@ -190,8 +190,8 @@ describe('loadConfig zentralisiert die früher verstreuten Env-Reads (M6)', () =
     expect(config.anthropic.keepAliveMs).toBeUndefined();
     expect(config.agent.allowHostAgent).toBe(false);
     expect(config.agent.appendSystemPrompt).toBeNull();
-    // Passt zum Standard-Setup des lokalen Modells (oMLX mit 128K Kontext).
-    expect(config.agent.localContextTokens).toBe(120000);
+    // Passt zu 256K (262144) im Modell-Server.
+    expect(config.agent.localContextTokens).toBe(256000);
     expect(Object.values(config.agent.timeouts).every((t) => t === undefined)).toBe(true);
     expect(config.devWebPort).toBeNull();
     expect(config.allowedOrigins).toEqual([]);
