@@ -1,5 +1,6 @@
 import { makeAutoObservable, reaction, type IReactionDisposer } from 'mobx';
 import type { Project } from '../api/types';
+import { ChatScrollModel } from './ChatScrollModel';
 import type { ChatStore } from './ChatStore';
 import { derivePreviewView, type PreviewView } from './previewView';
 import { agentWorkingLabel } from './projectPresentation';
@@ -37,8 +38,11 @@ export class ChatPageModel {
   chatCollapsed = false;
   /** Preview-Spalte ausgeblendet → Chat nimmt das ganze Fenster ein (Fokus/Phone). */
   previewCollapsed = false;
+  /** Folgt die Nachrichtenliste dem Ende? Eigenes Model, hier nur gehalten. */
+  readonly scroll = new ChatScrollModel();
   /** Beobachtet, wann das Projekt der Route in der Liste auftaucht — nicht observable. */
   private disposeProjectReaction: IReactionDisposer | null = null;
+  private disposeSendReaction: IReactionDisposer | null = null;
   private stopProjectPolling: (() => void) | null = null;
 
   constructor(
@@ -50,6 +54,7 @@ export class ChatPageModel {
     makeAutoObservable<
       this,
       | 'disposeProjectReaction'
+      | 'disposeSendReaction'
       | 'stopProjectPolling'
       | 'projectsStore'
       | 'chatStore'
@@ -59,7 +64,9 @@ export class ChatPageModel {
       this,
       {
         disposeProjectReaction: false,
+        disposeSendReaction: false,
         stopProjectPolling: false,
+        scroll: false,
         projectsStore: false,
         chatStore: false,
         speechStore: false,
@@ -79,6 +86,16 @@ export class ChatPageModel {
     // Projektwechsel: beide Spalten sichtbar starten (kein „versteckter" Chat/Preview).
     this.chatCollapsed = false;
     this.previewCollapsed = false;
+    this.scroll.reset();
+    // Eine neue Nutzer-Nachricht (eigene oder die des Owners beim Mitlesen)
+    // beginnt einen neuen Turn — die Liste folgt dann wieder dem Ende, auch
+    // wenn vorher hochgescrollt war. Antworten des Agenten tun das nicht.
+    this.disposeSendReaction = reaction(
+      () => this.lastUserMessageId,
+      (id) => {
+        if (id !== null) this.scroll.jumpToEnd();
+      },
+    );
     // Ein Fehler der zuvor besuchten Seite gehört nicht über diesen Chat.
     this.projectsStore.clearError();
     // Grundvoraussetzungen fürs Diktat — bewusst nur synchrone Checks; die
@@ -125,10 +142,22 @@ export class ChatPageModel {
     if (this.routeProjectId === null) return;
     this.disposeProjectReaction?.();
     this.disposeProjectReaction = null;
+    this.disposeSendReaction?.();
+    this.disposeSendReaction = null;
     this.chatStore.disconnect();
     this.stopProjectPolling?.();
     this.stopProjectPolling = null;
     this.routeProjectId = null;
+  }
+
+  /** ID der jüngsten Nutzer-Nachricht — ändert sich mit jedem neuen Turn. */
+  private get lastUserMessageId(): string | null {
+    const messages = this.chatStore.messages;
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      const message = messages[i];
+      if (message !== undefined && message.role === 'user') return message.id;
+    }
+    return null;
   }
 
   get project(): Project | null {

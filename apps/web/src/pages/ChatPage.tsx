@@ -48,7 +48,18 @@ export const ChatPage = observer(function ChatPage({
   const project = model.project;
 
   return (
-    <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+    // Die Seite füllt genau das sichtbare Fenster und scrollt nie als Ganzes
+    // (Toolbar bleibt erreichbar) — gescrollt wird nur in der Nachrichtenliste.
+    // dvh statt vh: auf Phone/Tablet zählt die Fläche OHNE Adressleiste.
+    <Box
+      sx={{
+        height: '100vh',
+        '@supports (height: 100dvh)': { height: '100dvh' },
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
       <ChatToolbar model={model} projectsStore={projectsStore} chatStore={chatStore} />
 
       {projectsStore.error !== null && (
@@ -77,7 +88,9 @@ export const ChatPage = observer(function ChatPage({
             display: model.chatCollapsed ? 'none' : 'flex',
             flexDirection: 'column',
             minWidth: 0,
-            minHeight: 0,
+            // Bewusst KEIN minHeight 0: die Spalte schrumpft nur bis zur
+            // Eingabe (die Liste selbst zählt mit Basis 0 nicht mit). Wird es
+            // eng — Phone mit Tastatur, kleines Fenster — weicht die Preview.
           }}
           data-testselector="chat-column"
         >

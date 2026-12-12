@@ -86,6 +86,72 @@ describe('ChatPageModel', () => {
     vi.unstubAllGlobals();
   });
 
+  describe('scroll — der Liste folgen', () => {
+    it('eine neue eigene Nachricht koppelt die Liste wieder ans Ende', async () => {
+      serveProjects([makeProject({ id: 'p1', owner: alice })]);
+      const { model, chatStore } = makeModel({
+        projects: [makeProject({ id: 'p1', owner: alice })],
+      });
+      model.open('p1');
+      await settle();
+      model.scroll.onScroll({ scrollTop: 600, scrollHeight: 1000, clientHeight: 400 });
+      model.scroll.onScroll({ scrollTop: 100, scrollHeight: 1000, clientHeight: 400 });
+      expect(model.scroll.showJumpToEnd).toBe(true);
+
+      runInAction(() => {
+        chatStore.messages.push({
+          id: 'm-user',
+          projectId: 'p1',
+          turnId: 't1',
+          role: 'user',
+          content: 'weiter',
+          createdAt: new Date().toISOString(),
+        });
+      });
+
+      expect(model.scroll.showJumpToEnd).toBe(false);
+      model.close();
+    });
+
+    it('Antworten des Agenten koppeln NICHT wieder an', async () => {
+      serveProjects([makeProject({ id: 'p1', owner: alice })]);
+      const { model, chatStore } = makeModel({
+        projects: [makeProject({ id: 'p1', owner: alice })],
+      });
+      model.open('p1');
+      await settle();
+      model.scroll.onScroll({ scrollTop: 600, scrollHeight: 1000, clientHeight: 400 });
+      model.scroll.onScroll({ scrollTop: 100, scrollHeight: 1000, clientHeight: 400 });
+
+      runInAction(() => {
+        chatStore.messages.push({
+          id: 'm-agent',
+          projectId: 'p1',
+          turnId: 't1',
+          role: 'assistant',
+          content: 'Antwort',
+          createdAt: new Date().toISOString(),
+        });
+      });
+
+      expect(model.scroll.showJumpToEnd).toBe(true);
+      model.close();
+    });
+
+    it('ein anderes Projekt startet wieder am Ende', async () => {
+      serveProjects([makeProject({ id: 'p1', owner: alice })]);
+      const { model } = makeModel({ projects: [makeProject({ id: 'p1', owner: alice })] });
+      model.open('p1');
+      model.scroll.onScroll({ scrollTop: 600, scrollHeight: 1000, clientHeight: 400 });
+      model.scroll.onScroll({ scrollTop: 100, scrollHeight: 1000, clientHeight: 400 });
+
+      model.open('p1');
+
+      expect(model.scroll.following).toBe(true);
+      model.close();
+    });
+  });
+
   describe('open/close — Lebenszyklus der Seite', () => {
     it('Projekt schon in der Liste: startet die Sandbox eager und verbindet den Chat', async () => {
       const calls = serveProjects([makeProject({ id: 'p1', owner: alice })]);
