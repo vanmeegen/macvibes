@@ -34,7 +34,10 @@ import { ChatService } from './services/chatService';
 import { ensureBareRepo } from './core/gitService';
 import { startMirrorScheduler } from './services/mirrorService';
 import { MODEL_SERVER_UNAVAILABLE, startModelServer } from './services/modelServerService';
-import { pruefeLokalesKontextfenster } from './services/localContextCheck';
+import {
+  kontextfensterStartfehler,
+  pruefeLokalesKontextfenster,
+} from './services/localContextCheck';
 import { ShutdownSequence } from './shutdownSequence';
 import { FIXED_SHUTDOWN_STEP_TIMEOUTS_MS, sandboxShutdownBudgetMs } from '@macvibes/shared';
 import { initHotReload } from './devHotReload';
@@ -183,7 +186,7 @@ const localRouterReady =
     : Promise.resolve(MODEL_SERVER_UNAVAILABLE));
 hot.handOver.localRouter = localRouterReady;
 // Verifikation: passt das dem SDK gemeldete Kontextfenster zum Limit, das der
-// Modell-Server unter /v1/models nennt? Nur Meldung im Log, kein Startabbruch.
+// Modell-Server unter /v1/models nennt?
 void localRouterReady.then(async (handle) => {
   if (handle.state === 'unavailable') return;
   const ergebnisse = await pruefeLokalesKontextfenster({
@@ -195,8 +198,16 @@ void localRouterReady.then(async (handle) => {
       .filter((id) => !id.startsWith('claude')),
   });
   for (const ergebnis of ergebnisse) {
-    if (ergebnis.level === 'warn') console.warn(`Achtung: ${ergebnis.message}`);
-    else console.log(ergebnis.message);
+    if (ergebnis.level === 'ok') console.log(ergebnis.message);
+    else if (ergebnis.level === 'unknown') console.warn(`Achtung: ${ergebnis.message}`);
+  }
+  // Fail-closed: ein vom Modell-Server GEMELDETES, zu kleines Limit bricht den
+  // Start ab — geordnet (ein selbst gestarteter Modell-Server wird mit
+  // abgeräumt), aber mit Fehlercode. „Nicht prüfbar" bleibt eine Warnung.
+  const startfehler = kontextfensterStartfehler(ergebnisse);
+  if (startfehler !== null) {
+    console.error(startfehler);
+    await shutdownSequence.handle('Start abgebrochen (Kontextfenster)', 1);
   }
 });
 // Optionale LiteLLM-Bridge (OpenAI-kompatible Cloud-Anbieter): dieselbe

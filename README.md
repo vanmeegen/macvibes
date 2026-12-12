@@ -163,8 +163,12 @@ darunter. Der Wert muss unter dem Limit des Modell-Servers bleiben: in oMLX
 `brew services restart omlx` (das Setup aus `mac-local-coding-agent` richtet
 128K ein — dann entweder dort anheben oder hier 120000 setzen). macvibes
 prüft das beim Start: es liest `GET /v1/models` des Modell-Servers (oMLX nennt
-sein Limit dort als `max_model_len`) und schreibt ins Log, ob das gemeldete
-Fenster passt — oder eine Warnung, wenn es das Limit übersteigt.
+sein Limit dort als `max_model_len`). Passt das gemeldete Fenster, steht das
+im Log. Nennt der Server ein KLEINERES Limit, bricht der Start mit einer
+Fehlermeldung ab, die beide Zahlen und die Abhilfe nennt. Nennt er keins oder
+antwortet nicht, gibt es nur eine Warnung („nicht prüfbar"). Claude-Modelle
+betrifft das alles nicht: ihr Fenster kennt das SDK selbst, die Variable wird
+nur für Nicht-Claude-Modelle gesetzt.
 Gemessen auf dem M5 Pro 48 GB: bei 258k Token Kontext noch ~90–100 tok/s
 (statt ~115 bei 110k), ein kalter Prompt dieser Länge braucht knapp 2 Minuten;
 512K läuft ebenfalls (~80 tok/s, kalt gut 4 Minuten). Die Änderung greift für

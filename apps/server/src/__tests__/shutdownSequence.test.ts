@@ -98,6 +98,19 @@ describe('ShutdownSequence: Auto-Commit darf nicht abgeschnitten werden', () => 
     expect(laeufe).toBe(1);
   });
 
+  test('ein abgebrochener Start beendet geordnet, aber mit Fehlercode', async () => {
+    // Startprüfungen (z. B. Kontextfenster) brechen NACH dem Start von
+    // Modell-Server & Co. ab: die müssen abgeräumt werden, der Exit-Code muss
+    // trotzdem „fehlgeschlagen" sagen (Supervisor, Skripte).
+    const codes: number[] = [];
+    const schritte: string[] = [];
+    const sequenz = new ShutdownSequence({ exit: (code) => void codes.push(code), log: () => {} });
+    sequenz.register('aufräumen', async () => void schritte.push('aufräumen'));
+    await sequenz.handle('Start abgebrochen', 1);
+    expect(schritte).toEqual(['aufräumen']);
+    expect(codes).toEqual([1]);
+  });
+
   test('ohne registrierte Schritte wird trotzdem beendet', async () => {
     let exits = 0;
     const sequenz = new ShutdownSequence({ exit: () => void (exits += 1), log: () => {} });

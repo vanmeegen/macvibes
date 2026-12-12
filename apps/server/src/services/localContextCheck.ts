@@ -8,7 +8,7 @@
  * Ergebnis „unbekannt" statt geraten.
  */
 export interface ContextCheckResult {
-  level: 'ok' | 'warn' | 'unknown';
+  level: 'ok' | 'error' | 'unknown';
   message: string;
 }
 
@@ -54,12 +54,10 @@ export function bewerteKontextfenster(
       });
     } else if (configuredTokens > limit) {
       ergebnisse.push({
-        level: 'warn',
+        level: 'error',
         message:
-          `Kontextfenster ${id}: dem Agent SDK werden ${configuredTokens} Token gemeldet, der ` +
-          `Modell-Server erlaubt aber nur ${limit}. Lange Unterhaltungen scheitern dann mit ` +
-          `„Prompt is too long", bevor das SDK kompaktiert — MACVIBES_LOCAL_CONTEXT_TOKENS ` +
-          `senken oder das Limit des Servers anheben.`,
+          `${id}: dem Agent SDK werden ${configuredTokens} Token Kontext gemeldet, ` +
+          `der Modell-Server erlaubt aber nur ${limit}.`,
       });
     } else {
       ergebnisse.push({
@@ -96,4 +94,25 @@ export async function pruefeLokalesKontextfenster(
       { level: 'unknown', message: `Kontextfenster nicht prüfbar (${url}): ${String(error)}` },
     ];
   }
+}
+
+/**
+ * Fehlertext für den Startabbruch — oder null, wenn nichts dagegen spricht.
+ * Nur ein vom Modell-Server GEMELDETES, zu kleines Limit ist ein Fehler;
+ * „nicht prüfbar" bleibt eine Warnung im Log.
+ */
+export function kontextfensterStartfehler(
+  ergebnisse: readonly ContextCheckResult[],
+): string | null {
+  const fehler = ergebnisse.filter((e) => e.level === 'error');
+  if (fehler.length === 0) return null;
+  return [
+    'Start abgebrochen: Das Kontextfenster passt nicht zum lokalen Modell-Server.',
+    ...fehler.map((e) => `  - ${e.message}`),
+    'Lange Unterhaltungen würden mit „Prompt is too long" scheitern, bevor das SDK kompaktiert.',
+    'Abhilfe (eins von beidem):',
+    '  1. MACVIBES_LOCAL_CONTEXT_TOKENS in apps/server/.env auf höchstens das Limit des Servers setzen, oder',
+    '  2. das Limit des Servers anheben (oMLX: max_context_window in ~/.omlx/model_settings.json,',
+    '     dann `brew services restart omlx`).',
+  ].join('\n');
 }

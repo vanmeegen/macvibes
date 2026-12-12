@@ -91,20 +91,21 @@ export class ShutdownSequence {
    * Fall. Gegen echte Hänger schützt die Frist PRO SCHRITT (`stepTimeoutMs`):
    * ein klemmender Schritt wird übersprungen, der Prozess endet trotzdem.
    */
-  async handle(signal: string): Promise<void> {
+  async handle(signal: string, exitCode = 0): Promise<void> {
     if (this.running !== null) return this.running;
-    this.running = this.runAll(signal);
+    this.running = this.runAll(signal, exitCode);
     return this.running;
   }
 
-  private async runAll(signal: string): Promise<void> {
+  private async runAll(signal: string, exitCode: number): Promise<void> {
     this.log(`${signal} empfangen — fahre geordnet herunter…`);
     // Rückwärts: zuletzt Gestartetes zuerst stoppen. Damit laufen die
     // Sandboxes (samt Auto-Commit) vor dem Modell-Router, der sie bedient hat.
     for (const step of [...this.steps].reverse()) {
       await this.runStep(step);
     }
-    this.exit(0);
+    // Signale beenden mit 0; ein abgebrochener Start reicht seinen Fehlercode durch.
+    this.exit(exitCode);
   }
 
   /**

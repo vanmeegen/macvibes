@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { bewerteKontextfenster, pruefeLokalesKontextfenster } from '../localContextCheck';
+import {
+  bewerteKontextfenster,
+  kontextfensterStartfehler,
+  pruefeLokalesKontextfenster,
+} from '../localContextCheck';
 
 /**
  * Das gemeldete Kontextfenster (MACVIBES_LOCAL_CONTEXT_TOKENS) und das Limit
@@ -24,10 +28,11 @@ describe('bewerteKontextfenster', () => {
     expect(ergebnis?.message).toContain('262144');
   });
 
-  test('warnt, wenn das gemeldete Fenster das Limit des Servers übersteigt', () => {
+  test('Fehler, wenn das gemeldete Fenster das Limit des Servers übersteigt', () => {
     const [ergebnis] = bewerteKontextfenster(256000, liste, ['Qwen3.8-27B-oQ6e-mtp']);
-    expect(ergebnis?.level).toBe('warn');
-    expect(ergebnis?.message).toContain('MACVIBES_LOCAL_CONTEXT_TOKENS');
+    expect(ergebnis?.level).toBe('error');
+    // Die Abhilfe (Variable, Datei) nennt die gesammelte Startfehlermeldung.
+    expect(ergebnis?.message).toContain('256000');
     expect(ergebnis?.message).toContain('131072');
   });
 
@@ -66,7 +71,7 @@ describe('pruefeLokalesKontextfenster', () => {
       },
     });
     expect(gesehen).toEqual([{ url: 'http://modell.test:8000/v1/models', key: 'local' }]);
-    expect(ergebnisse.map((e) => e.level)).toEqual(['warn']);
+    expect(ergebnisse.map((e) => e.level)).toEqual(['error']);
   });
 
   test('ein nicht erreichbarer oder ablehnender Server ergibt „unbekannt", keinen Absturz', async () => {
@@ -91,5 +96,34 @@ describe('pruefeLokalesKontextfenster', () => {
     });
     expect(weg.map((e) => e.level)).toEqual(['unknown']);
     expect(weg[0]?.message).toContain('ECONNREFUSED');
+  });
+});
+
+describe('kontextfensterStartfehler — der Start bricht nur bei GEMELDETEM Widerspruch ab', () => {
+  test('ein gemeldetes, zu kleines Limit ergibt eine Fehlermeldung mit Abhilfe', () => {
+    const text = kontextfensterStartfehler(
+      bewerteKontextfenster(
+        256000,
+        { data: [{ id: 'Qwen4-35B-A3B-4bit', max_model_len: 131072 }] },
+        ['Qwen4-35B-A3B-4bit'],
+      ),
+    );
+    expect(text).not.toBeNull();
+    // Beide Zahlen, die Variable samt Datei und beide Auswege.
+    expect(text).toContain('256000');
+    expect(text).toContain('131072');
+    expect(text).toContain('MACVIBES_LOCAL_CONTEXT_TOKENS');
+    expect(text).toContain('apps/server/.env');
+    expect(text).toContain('max_context_window');
+  });
+
+  test('passend oder nicht prüfbar ist kein Startfehler', () => {
+    expect(
+      kontextfensterStartfehler([
+        { level: 'ok', message: 'passt' },
+        { level: 'unknown', message: 'nicht prüfbar' },
+      ]),
+    ).toBeNull();
+    expect(kontextfensterStartfehler([])).toBeNull();
   });
 });
