@@ -153,6 +153,17 @@ bun run stress             # Stress-Suite (VM-Lebenszyklus, Turn-Handling): eige
 bun run start              # Produktion: Web bauen + Server (liefert dist aus, LAN)
 ```
 
+## Overrides in der Root-`package.json`
+
+Beide stammen aus `bun audit` und können weg, sobald die Elternpakete selbst
+nachziehen — danach `bun audit` prüfen:
+
+- `@hono/node-server`: das MCP-SDK (über das Agent SDK) erlaubt auch
+  verwundbare Stände; der Override hebt auf den ersten sauberen.
+- `esbuild`: `drizzle-kit` zieht über das eingestellte `@esbuild-kit` noch
+  ein altes esbuild. Nach einem `drizzle-kit`-Update `bun run db:generate`
+  gegenprüfen („nothing to migrate“).
+
 ## Sandbox / VM (microsandbox)
 
 - **Bun ist auf eine exakte Version gepinnt.** Maßgeblich ist `BUN_PIN` in

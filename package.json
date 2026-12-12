@@ -53,5 +53,9 @@
     "*.{json,md,css,html,yml,yaml}": [
       "bun fmt"
     ]
+  },
+  "overrides": {
+    "@hono/node-server": "^2.1.6",
+    "esbuild": "0.28.2"
   }
 }
