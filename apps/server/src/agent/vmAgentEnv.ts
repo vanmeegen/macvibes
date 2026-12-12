@@ -1,5 +1,6 @@
 import { AGENT_CONFIG_GUEST_DIR, PROXY_TOKEN_HEADER } from '../core/vmContract';
 import { AGENT_GATEWAY_PATH } from './daemon/protocol';
+import { LOCAL_CONTEXT_TOKENS_ENV } from './daemon/sdkEnv';
 
 export interface VmAgentEnvParams {
   /** Port des macvibes-Servers (Host-Proxy). */
@@ -22,6 +23,12 @@ export interface VmAgentEnvParams {
    * eingebauten Default (agent/appendPrompt).
    */
   appendSystemPrompt?: string | null | undefined;
+  /**
+   * Kontextfenster lokaler Modelle (config.agent.localContextTokens). Der
+   * Daemon meldet es dem Agent SDK, damit dessen Auto-Compaction greift,
+   * bevor der Modell-Server den Prompt abweist (agent/daemon/sdkEnv).
+   */
+  localContextTokens?: number | undefined;
 }
 
 /**
@@ -53,6 +60,9 @@ export function buildVmAgentEnv(params: VmAgentEnvParams): Record<string, string
     // die Variable zwar, bekam sie aber nie.
     ...(params.appendSystemPrompt != null
       ? { MACVIBES_AGENT_APPEND_PROMPT: params.appendSystemPrompt }
+      : {}),
+    ...(params.localContextTokens !== undefined
+      ? { [LOCAL_CONTEXT_TOKENS_ENV]: String(params.localContextTokens) }
       : {}),
   };
 }

@@ -159,6 +159,7 @@ describe('loadConfig zentralisiert die früher verstreuten Env-Reads (M6)', () =
     'MACVIBES_AGENT_SLOW_FIRST_EVENT_TIMEOUT_MS',
     'MACVIBES_AGENT_SLOW_COLD_START_TIMEOUT_MS',
     'MACVIBES_AGENT_APPEND_PROMPT',
+    'MACVIBES_LOCAL_CONTEXT_TOKENS',
     'MACVIBES_WEB_PORT',
     'MACVIBES_ALLOWED_ORIGINS',
     'MACVIBES_DEBUG_ERRORS',
@@ -189,6 +190,8 @@ describe('loadConfig zentralisiert die früher verstreuten Env-Reads (M6)', () =
     expect(config.anthropic.keepAliveMs).toBeUndefined();
     expect(config.agent.allowHostAgent).toBe(false);
     expect(config.agent.appendSystemPrompt).toBeNull();
+    // Passt zum Standard-Setup des lokalen Modells (oMLX mit 128K Kontext).
+    expect(config.agent.localContextTokens).toBe(120000);
     expect(Object.values(config.agent.timeouts).every((t) => t === undefined)).toBe(true);
     expect(config.devWebPort).toBeNull();
     expect(config.allowedOrigins).toEqual([]);
@@ -257,6 +260,7 @@ describe('loadConfig zentralisiert die früher verstreuten Env-Reads (M6)', () =
     Bun.env.MACVIBES_AGENT_IDLE_TIMEOUT_MS = '60000';
     Bun.env.MACVIBES_AGENT_SLOW_COLD_START_TIMEOUT_MS = '900000';
     Bun.env.MACVIBES_AGENT_APPEND_PROMPT = 'Handle sofort.';
+    Bun.env.MACVIBES_LOCAL_CONTEXT_TOKENS = '240000';
     Bun.env.MACVIBES_WEB_PORT = '5199';
     Bun.env.MACVIBES_ALLOWED_ORIGINS = ' https://mac.lan , , https://ipad.lan ';
     Bun.env.MACVIBES_DEBUG_ERRORS = '1';
@@ -274,6 +278,7 @@ describe('loadConfig zentralisiert die früher verstreuten Env-Reads (M6)', () =
     expect(config.agent.timeouts.slowColdStartMs).toBe(900000);
     expect(config.agent.timeouts.firstEventMs).toBeUndefined();
     expect(config.agent.appendSystemPrompt).toBe('Handle sofort.');
+    expect(config.agent.localContextTokens).toBe(240000);
     expect(config.devWebPort).toBe(5199);
     expect(config.allowedOrigins).toEqual(['https://mac.lan', 'https://ipad.lan']);
     expect(config.debugErrors).toBe(true);

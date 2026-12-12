@@ -5,6 +5,7 @@ import { defaultAppendSystemPrompt } from '../appendPrompt';
 import { DaemonSession } from './daemonSession';
 import { GatewayConnection } from './gatewayConnection';
 import type { QueryHandle } from './daemonSession';
+import { sdkEnvFor } from './sdkEnv';
 import { PreviewStatusReporter } from './previewStatusReporter';
 import type { DaemonToHostMessage } from './protocol';
 
@@ -19,6 +20,7 @@ import type { DaemonToHostMessage } from './protocol';
  * - MACVIBES_AGENT_GATEWAY_URL  ws://host.microsandbox.internal:<port>/agent?sandbox=…&token=…
  * - MACVIBES_AGENT_CWD          Arbeitsverzeichnis (Default: GUEST_WORKDIR)
  * - MACVIBES_AGENT_APPEND_PROMPT  optionale Zusatz-System-Anweisung (Default: agent/appendPrompt)
+ * - MACVIBES_LOCAL_CONTEXT_TOKENS  Kontextfenster lokaler Modelle fürs SDK (s. sdkEnv)
  */
 
 const gatewayUrl = process.env['MACVIBES_AGENT_GATEWAY_URL'];
@@ -57,11 +59,15 @@ const session = new DaemonSession({
     console.log(
       `Agent-Daemon: erzeuge SDK-Query (model=${model}, resume=${resumeSessionId ?? 'nein'})`,
     );
+    // Lokale Modelle: dem SDK das echte Kontextfenster melden, sonst
+    // kompaktiert es nie rechtzeitig (s. sdkEnv). Claude-Modelle: unverändert.
+    const sdkEnv = sdkEnvFor(model, process.env);
     return query({
       prompt,
       options: {
         cwd: queryCwd,
         model,
+        ...(sdkEnv !== undefined ? { env: sdkEnv } : {}),
         // Claude-Code-Preset behalten (Tools/Verhalten) + macvibes-Anweisung anhängen.
         systemPrompt: { type: 'preset', preset: 'claude_code', append: appendSystemPrompt },
         // Projekt-Memory laden (AGENTS.md/CLAUDE.md aus dem Workspace) — ohne dies

@@ -93,6 +93,14 @@ export interface ServerConfig {
      */
     appendSystemPrompt: string | null;
     /**
+     * MACVIBES_LOCAL_CONTEXT_TOKENS: Kontextfenster, das dem Agent SDK für
+     * lokale Modelle gemeldet wird (agent/daemon/sdkEnv) — danach richtet sich
+     * seine Auto-Compaction. Muss UNTER dem Limit des Modell-Servers liegen
+     * (oMLX `max_context_window`), weil das SDK Tokens nur schätzt. Der Default
+     * passt zum Standard-Setup mit 128K.
+     */
+    localContextTokens: number;
+    /**
      * Turn-Fristen des ChatService (MACVIBES_AGENT_*_TIMEOUT_MS); undefined =
      * eingebauter Default des ChatService. Die slow*-Werte greifen bei
      * langsamen (lokalen) Modellen.
@@ -295,6 +303,11 @@ function detectLocalServerCommand(): string | null {
  * durchgereicht: ein NaN-Port bindet nichts, eine NaN-Frist läuft nie ab und
  * `x >= NaN` ist immer false — ein Tippfehler darf keine Grenze abschalten.
  */
+/** Nur positive ganze Zahlen; alles andere zählt als „nicht gesetzt". */
+function positiveInteger(value: number | undefined): number | undefined {
+  return value !== undefined && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
 function envNumber(name: string): number | undefined {
   const raw = Bun.env[name];
   if (!raw) return undefined;
@@ -402,6 +415,7 @@ export function loadConfig(): ServerConfig {
       // Leer zählt als „nicht gesetzt": eine auskommentiert-leere Zeile soll die
       // eingebaute Anweisung nicht abschalten.
       appendSystemPrompt: Bun.env.MACVIBES_AGENT_APPEND_PROMPT || null,
+      localContextTokens: positiveInteger(envNumber('MACVIBES_LOCAL_CONTEXT_TOKENS')) ?? 120_000,
       timeouts: {
         idleMs: envNumber('MACVIBES_AGENT_IDLE_TIMEOUT_MS'),
         firstEventMs: envNumber('MACVIBES_AGENT_FIRST_EVENT_TIMEOUT_MS'),

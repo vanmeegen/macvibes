@@ -282,6 +282,7 @@ const sandboxProvider = useMicrosandbox
             egressPort,
             hostAlias: MSB_HOST_ALIAS,
             appendSystemPrompt: config.agent.appendSystemPrompt,
+            localContextTokens: config.agent.localContextTokens,
             sandboxName,
           });
         },

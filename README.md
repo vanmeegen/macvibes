@@ -152,6 +152,20 @@ Gemessen auf einem M5 Pro 48 GB: ~125 tok/s Decode (das frühere Qwen3.8-27B
 schaffte ~31), und der Prefix-Cache von oMLX macht Folge-Turns mit 20–30k
 Token Kontext in Sekunden statt Minuten.
 
+**Kontextfenster und Auto-Compaction:** Das Agent SDK kennt nur
+Claude-Modelle; bei allen anderen nimmt es 1 Mio. Token an und fasst die
+Unterhaltung deshalb nie rechtzeitig zusammen — oMLX weist den Prompt vorher
+mit „Prompt is too long" ab. macvibes meldet dem SDK darum für alle
+Nicht-Claude-Modelle ein Fenster (`MACVIBES_LOCAL_CONTEXT_TOKENS` in
+`apps/server/.env`, Default 120000, passend zu 128K). Das SDK kompaktiert rund
+33k Token darunter. Wer in oMLX mehr erlaubt (`max_context_window` in
+`~/.omlx/model_settings.json`, dann `brew services restart omlx`), zieht den
+Wert nach — er muss unter dem oMLX-Limit bleiben, z. B. 256000 bei 262144.
+Gemessen auf dem M5 Pro 48 GB: bei 258k Token Kontext noch ~90–100 tok/s
+(statt ~115 bei 110k), ein kalter Prompt dieser Länge braucht knapp 2 Minuten;
+512K läuft ebenfalls (~80 tok/s, kalt gut 4 Minuten). Die Änderung greift für
+Projekt-VMs, die nach dem Neustart des Servers starten.
+
 Der Katalogeintrag lebt in `apps/server/src/agent/agentModel.ts`; die id ist
 exakt der Modellname, den oMLX unter `/v1/models` führt. Ein anderes
 oMLX-Modell bekommt man ohne Codeänderung über `~/macvibes/models.json`

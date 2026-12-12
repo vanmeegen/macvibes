@@ -70,6 +70,20 @@ describe('buildVmAgentEnv — kritische Agent-Umgebung', () => {
     expect(mit.MACVIBES_AGENT_APPEND_PROMPT).toBe("Handle sofort.\nKeine 'Ankündigungen'.");
   });
 
+  test('das Kontextfenster lokaler Modelle erreicht den VM-Daemon (MACVIBES_LOCAL_CONTEXT_TOKENS)', () => {
+    // Ohne diese Angabe kompaktiert das SDK bei lokalen Modellen nie
+    // rechtzeitig (s. daemon/sdkEnv) — und die Env IST der Host→VM-Transport.
+    const mit = buildVmAgentEnv({
+      serverPort: 4000,
+      proxyToken: 'secret-xyz',
+      egressPort: 4010,
+      hostAlias: MSB_HOST_ALIAS,
+      localContextTokens: 240000,
+    });
+    expect(mit.MACVIBES_LOCAL_CONTEXT_TOKENS).toBe('240000');
+    expect('MACVIBES_LOCAL_CONTEXT_TOKENS' in env).toBe(false);
+  });
+
   test('ohne Übersteuerung bleibt die Variable weg — der Daemon nimmt dann seinen Default', () => {
     expect('MACVIBES_AGENT_APPEND_PROMPT' in env).toBe(false);
     const explizitNull = buildVmAgentEnv({
