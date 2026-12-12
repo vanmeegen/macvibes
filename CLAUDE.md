@@ -149,7 +149,7 @@ bun run ci                 # lint + typecheck + alle Unit-/Integrationstests
 bun --filter='@macvibes/web' run e2e   # Playwright-E2E (nutzt Prozess-Provider + Fake-Agent)
 bun --filter='@macvibes/web' run e2e:live  # Live-Walkthrough gegen LAUFENDEN Server (echte VMs + Claude; Zugangsdaten via MACVIBES_LIVE_USER/_PASS, s. e2e-live/)
 bun run baselines          # Template-Baseline-Snapshots (neu) bauen — nach Template-Änderungen
-bun run stress             # Stress-Suite (VM-Lebenszyklus, Turn-Handling): eigene Testinstallation auf Port 4100, echte VMs + Claude, ~3 min — s. docs/haertung-turn-und-vm-2026-11.md
+bun run stress             # Stress-Suite (VM-Lebenszyklus, Turn-Handling): eigene Testinstallation auf Port 4100 (MACVIBES_STRESS_PORT weicht aus), echte VMs + Claude, ~3 min — s. docs/haertung-turn-und-vm-2026-11.md
 bun run start              # Produktion: Web bauen + Server (liefert dist aus, LAN)
 ```
 

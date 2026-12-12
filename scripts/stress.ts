@@ -9,6 +9,7 @@
  *
  *   bun run stress                 # alle Szenarien
  *   bun run stress befunde         # nur Dateien, die „befunde" im Namen tragen
+ *   MACVIBES_STRESS_PORT=4300 bun run stress   # wenn Port 4100 belegt ist
  *
  * Voraussetzungen: msb + Baselines (`bun run baselines`) und ein
  * CLAUDE_CODE_OAUTH_TOKEN oder ANTHROPIC_API_KEY in apps/server/.env.
@@ -20,7 +21,16 @@ import { join, resolve } from 'node:path';
 import { parseEnvFile } from '@macvibes/shared/node';
 
 const REPO = resolve(import.meta.dir, '..');
-const PORTS = { server: 4100, egress: 4110, gateway: 4273 } as const;
+// Basisport der Testinstallation; MACVIBES_STRESS_PORT weicht aus, wenn 4100
+// von etwas anderem belegt ist (Egress = +10, Preview-Gateway = +173).
+const BASIS_PORT = Number(process.env['MACVIBES_STRESS_PORT'] ?? '4100');
+if (!Number.isInteger(BASIS_PORT) || BASIS_PORT < 1024 || BASIS_PORT > 65000) {
+  console.error(
+    `MACVIBES_STRESS_PORT="${process.env['MACVIBES_STRESS_PORT']}" ist kein brauchbarer Port.`,
+  );
+  process.exit(2);
+}
+const PORTS = { server: BASIS_PORT, egress: BASIS_PORT + 10, gateway: BASIS_PORT + 173 } as const;
 const GRACE_MS = 8000;
 const BASE_URL = `http://127.0.0.1:${PORTS.server}`;
 
@@ -48,7 +58,10 @@ async function laufe(
 }
 
 if (await erreichbar()) {
-  console.error(`Port ${PORTS.server} ist belegt — läuft noch eine Testinstallation?`);
+  console.error(
+    `Port ${PORTS.server} ist belegt — läuft noch eine Testinstallation? ` +
+      'Sonst mit MACVIBES_STRESS_PORT=<frei> ausweichen.',
+  );
   process.exit(2);
 }
 
