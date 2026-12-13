@@ -87,7 +87,8 @@ unmonitor` ≙ `failed`). Der Host **liest** den Status nur: der
   - `services/` — `chatService` (Turn-Queue, Retry, Stop/Steering) mit seinen
     Teilen unter `services/chat/` (`chatEventBus`, `chatMessageStore`,
     `turnAttempt`, `configWarmup`), `projectsService`, `projectSessionService`,
-    `authService`, `autoCommitService` (ein `createAutoCommitter` für alle
+    `authService`, `uploads/` (Datei-Uploads: Prüfung + Ablage, s. u.),
+    `autoCommitService` (ein `createAutoCommitter` für alle
     automatischen Commits), `modelServerService` (oMLX + optionale
     LiteLLM-Bridge mitstarten), `mirrorService`.
     (`gitService` — Orphan-Branch pro Projekt im Bare-Repo — und
@@ -257,6 +258,35 @@ immer über `effectiveAgentModel` — ein Modell außerhalb des Katalogs wird zu
 Default. Der Spalten-Default von `projects.agent_model` ist Altbestand und
 bleibt: ein Tabellen-Neubau in SQLite löscht über die Fremdschlüssel alle
 Chat-Nachrichten (s. `drizzle/0006_modelle_5_5.sql`).
+
+## Datei-Uploads im Chat
+
+Der Nutzer hängt Dateien an eine Nachricht (docx, xlsx, pptx, PDF,
+JPEG/PNG/GIF/WebP, SVG; alte Office-Binärformate bewusst nicht).
+
+- **Erst prüfen, dann freigeben** (`services/uploads`): Upload per
+  GraphQL-Multipart (`uploadAttachment`) → Quarantäne
+  (`<Home>/upload-quarantine`, nirgends gemountet) → `uploadCheck` → erst
+  dann `<Volume>/uploads/<id>/<Name>`, nur lesbar. Der Typ kommt aus dem
+  Inhalt; abgelehnt wird mit Begründung, repariert wird nichts. Es ist
+  **kein Virenscanner**, und die PDF-/SVG-Prüfung ist eine Mustersuche.
+  Der Host interpretiert nur Kopfdaten und das ZIP-Verzeichnis — geöffnet
+  werden Dateien ausschließlich in der VM.
+- **Nicht im Workspace:** Uploads liegen neben dem Workspace und sind als
+  `/uploads` **read-only** gemountet (`UPLOADS_GUEST_DIR`). Im Workspace
+  landeten sie im Auto-Commit und im Mirror. Soll eine Datei Teil der App
+  werden, kopiert der Agent sie ins Projekt.
+- **Weg zum Modell** (`agent/attachments`, geteilt von Daemon und
+  Host-Runner): der Prompt nennt die Pfade; kleine Rasterbilder kommen
+  zusätzlich als Bildblock mit (knapp gedeckelt in `uploadStore` — ein
+  Bildblock bleibt für jede Folgerunde im Verlauf, der Proxy erlaubt 32 MB
+  pro Request). Alles andere öffnet der Agent selbst (Read, Skripte).
+- **Bindung über die turnId** (`chat_attachments.turn_id`): so finden
+  Wiederholungsversuch und wieder aufgenommener Turn ihre Anhänge.
+- Grenzen und Typen: `packages/shared/src/domain/uploads.ts` (das Web
+  importiert `@macvibes/shared/uploads`, ohne zod mitzuziehen).
+- Die Baseline bringt `poppler-utils` mit (seitenweises PDF-Lesen) — nach
+  dem Update einmal `bun run baselines`.
 
 ## Credentials
 

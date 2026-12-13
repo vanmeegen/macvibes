@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { Server } from 'bun';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
 import { createVmTokenRegistry } from '../../core/vmTokens';
 import { AGENT_GATEWAY_PATH, AgentGateway } from '../../agent/agentGateway';
 import type { GatewaySocketData } from '../../agent/agentGateway';
@@ -13,8 +15,8 @@ import { startEgressProxy } from '../../http/egressProxy';
 import type { EgressProxyHandle } from '../../http/egressProxy';
 import { createTempDir, createTemplatesFixture, removeDir } from '../../testing/testUtils';
 import { createProjectBranch, ensureBareRepo } from '../../core/gitService';
-import { GUEST_WORKDIR } from '../../core/vmContract';
-import { workspaceDirFor } from '../../core/workspaceService';
+import { GUEST_WORKDIR, UPLOADS_GUEST_DIR } from '../../core/vmContract';
+import { uploadsDirFor, workspaceDirFor } from '../../core/workspaceService';
 import { baselineSnapshotName, buildTemplateBaseline } from '../baselineService';
 import { MSB_HOST_ALIAS, MicrosandboxSandboxProvider } from '../microsandboxProvider';
 import { execShell, msbAvailable, removeSnapshot } from '../msbClient';
@@ -48,6 +50,84 @@ let tokens: ReturnType<typeof createVmTokenRegistry>;
 let gateway: AgentGateway;
 let handle: SandboxHandle | null = null;
 let runner: DaemonAgentRunner;
+/** Upload-Verzeichnis des Testprojekts auf dem Host (in der VM: /uploads, nur lesbar). */
+let uploadsDir = '';
+
+function crc32(data: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of data) {
+    crc ^= byte;
+    for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+/** Echtes PNG 64×64: linke Hälfte rot, rechte Hälfte blau. */
+function rotBlauPng(): Buffer {
+  const size = 64;
+  const raw = Buffer.alloc(size * (1 + size * 3));
+  for (let y = 0; y < size; y++) {
+    const row = y * (1 + size * 3);
+    for (let x = 0; x < size; x++) {
+      raw[row + 1 + x * 3 + (x < size / 2 ? 0 : 2)] = 0xff;
+    }
+  }
+  const chunk = (type: string, data: Buffer): Buffer => {
+    const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+    const out = Buffer.alloc(8 + data.length + 4);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc32(body), 8 + data.length);
+    return out;
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+/** Einseitiges PDF mit EINER Textzeile — mit korrekter Querverweistabelle. */
+function textPdf(text: string): Buffer {
+  const stream = `BT /F1 24 Tf 72 720 Td (${text}) Tj ET`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let body = '%PDF-1.4\n';
+  const offsets: number[] = [];
+  objects.forEach((object, i) => {
+    offsets.push(body.length);
+    body += `${i + 1} 0 obj\n${object}\nendobj\n`;
+  });
+  const xref = body.length;
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) body += `${String(offset).padStart(10, '0')} 00000 n \n`;
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(body, 'latin1');
+}
+
+/** Legt eine Datei so ab, wie der UploadStore es tut: `<id>/<Name>`, nur lesbar. */
+function legeUploadAb(id: string, name: string, bytes: Buffer): void {
+  const dir = join(uploadsDir, id);
+  mkdirSync(dir, { recursive: true, mode: 0o755 });
+  writeFileSync(join(dir, name), bytes);
+  chmodSync(join(dir, name), 0o444);
+}
+
+const textAus = (events: AgentEvent[]): string =>
+  events
+    .filter((e): e is Extract<AgentEvent, { type: 'text-delta' }> => e.type === 'text-delta')
+    .map((e) => e.text)
+    .join('');
 
 async function collectTurn(
   events: AsyncIterable<AgentEvent>,
@@ -161,6 +241,7 @@ beforeAll(async () => {
       }),
   });
 
+  uploadsDir = uploadsDirFor(home, PROJECT_ID);
   handle = await provider.start({
     projectId: PROJECT_ID,
     branchName: `marco/${PROJECT_ID}`,
@@ -372,6 +453,99 @@ describe.skipIf(!enabled)(
           .map((e) => e.text)
           .join('');
         expect(antwort).toContain('42');
+      },
+      { timeout: 600_000 },
+    );
+
+    test(
+      'Uploads: in der VM lesbar, nicht schreibbar — auch für Dateien, die NACH dem Start kommen',
+      async () => {
+        await gateway.waitForConnection(SANDBOX_NAME, 120_000);
+        // Erst JETZT ablegen: so entstehen Uploads im Betrieb (VM läuft schon).
+        legeUploadAb('a1', 'rot-blau.png', rotBlauPng());
+
+        const lesen = await execShell(SANDBOX_NAME, `wc -c < ${UPLOADS_GUEST_DIR}/a1/rot-blau.png`);
+        expect(Number(lesen.trim())).toBe(rotBlauPng().length);
+
+        // Schreiben, Überschreiben und Löschen müssen ALLE scheitern.
+        const schreiben = await execShell(
+          SANDBOX_NAME,
+          `(touch ${UPLOADS_GUEST_DIR}/neu 2>/dev/null && echo NEU-OK) ; ` +
+            `(echo x > ${UPLOADS_GUEST_DIR}/a1/rot-blau.png 2>/dev/null && echo UEBERSCHRIEBEN) ; ` +
+            `(rm -f ${UPLOADS_GUEST_DIR}/a1/rot-blau.png 2>/dev/null && test ! -e ${UPLOADS_GUEST_DIR}/a1/rot-blau.png && echo GELOESCHT) ; echo fertig`,
+        );
+        expect(schreiben).not.toContain('NEU-OK');
+        expect(schreiben).not.toContain('UEBERSCHRIEBEN');
+        expect(schreiben).not.toContain('GELOESCHT');
+        expect(schreiben).toContain('fertig');
+
+        // Die Baseline bringt pdftoppm mit (seitenweises PDF-Lesen im Read-Tool).
+        const poppler = await execShell(SANDBOX_NAME, 'command -v pdftoppm || echo fehlt');
+        expect(poppler).not.toContain('fehlt');
+      },
+      { timeout: 200_000 },
+    );
+
+    test.skipIf(!hasCredentials)(
+      'Uploads: das Modell sieht ein angehängtes Bild direkt und liest ein PDF über den Pfad',
+      async () => {
+        await gateway.waitForConnection(SANDBOX_NAME, 120_000);
+        // Eigene Ids: die Datei des vorigen Tests liegt schon nur-lesbar da.
+        legeUploadAb('c3', 'rot-blau.png', rotBlauPng());
+        legeUploadAb('b2', 'notiz.pdf', textPdf('Das Kennwort lautet Ananas7'));
+
+        const bild = await collectTurn(
+          runner.startTurn({
+            projectId: PROJECT_ID,
+            prompt:
+              'Im angehängten Bild sind zwei Farbflächen. Antworte NUR mit den zwei Farben, ' +
+              'links zuerst, auf Deutsch, ohne ein Tool zu benutzen.',
+            workspaceDir: '/egal-host-pfad',
+            resumeSessionId: null,
+            model: 'claude-sonnet-5-5',
+            attachments: [
+              {
+                relativePath: 'c3/rot-blau.png',
+                name: 'rot-blau.png',
+                kind: 'png',
+                mediaType: 'image/png',
+                sizeBytes: rotBlauPng().length,
+                inline: true,
+              },
+            ],
+          }).events,
+        );
+        expect(bild.at(-1)?.type).toBe('turn-completed');
+        // Ohne Tool-Aufruf beantwortet — das Bild kam als Bildblock an.
+        expect(bild.some((e) => e.type === 'tool-use')).toBe(false);
+        expect(textAus(bild).toLowerCase()).toMatch(/rot[\s\S]*blau/);
+
+        const session =
+          bild.find((e): e is Extract<AgentEvent, { type: 'session' }> => e.type === 'session')
+            ?.sessionId ?? null;
+        const dokument = await collectTurn(
+          runner.startTurn({
+            projectId: PROJECT_ID,
+            prompt: 'Welches Kennwort steht im angehängten PDF? Antworte nur mit dem Kennwort.',
+            workspaceDir: '/egal-host-pfad',
+            resumeSessionId: session,
+            model: 'claude-sonnet-5-5',
+            attachments: [
+              {
+                relativePath: 'b2/notiz.pdf',
+                name: 'notiz.pdf',
+                kind: 'pdf',
+                mediaType: 'application/pdf',
+                sizeBytes: 600,
+                inline: false,
+              },
+            ],
+          }).events,
+        );
+        expect(dokument.at(-1)?.type).toBe('turn-completed');
+        // Das PDF steht nur als Pfad im Prompt — der Agent muss es selbst öffnen.
+        expect(dokument.some((e) => e.type === 'tool-use')).toBe(true);
+        expect(textAus(dokument)).toContain('Ananas7');
       },
       { timeout: 600_000 },
     );

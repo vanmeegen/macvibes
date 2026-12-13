@@ -296,6 +296,32 @@ Einfacher lokaler Login; Projekte sind Usern zugeordnet.
       keine Live-Preview); Chat-Eingabe, Warmup und „letzte Aktivität" bleiben
       dem Owner vorbehalten.
 
+### R11 — Datei-Anhänge im Chat
+
+Dokumente und Bilder an den Agenten übergeben (Stufe 1: lesen; das Erzeugen
+und Bearbeiten von Office-Dateien folgt mit den Dokument-Skills).
+
+**Akzeptanzkriterien**
+
+- [x] Im Eingabefeld lassen sich Dateien anhängen (Auswahl, Drag & Drop,
+      Zwischenablage): docx, xlsx, pptx, PDF, JPEG, PNG, GIF, WebP, SVG.
+- [x] Jede Datei wird auf dem Host geprüft, **bevor** eine Sandbox sie sieht;
+      eine abgelehnte Datei wird nicht gespeichert, der Grund steht sichtbar
+      am Eintrag (Typ passt nicht zum Inhalt, Makros, aktiver Inhalt,
+      Verschlüsselung, zu groß …).
+- [x] Angenommene Dateien liegen außerhalb des Workspace — sie erscheinen
+      weder im Auto-Commit noch im Mirror — und sind in der Sandbox nur lesbar.
+- [x] Der Agent erhält die Pfade der Anhänge; kleine Bilder sieht das Modell
+      zusätzlich direkt in der Nachricht.
+- [x] Senden geht mit Text, mit Anhang oder mit beidem — nicht, solange ein
+      Upload läuft. Scheitert das Senden, bleiben Text und Anhänge erhalten.
+- [x] Die gesendete Nachricht zeigt ihre Anhänge (Name, Größe), auch nach
+      einem Reload und für Zuschauer.
+- [x] Hochladen darf nur der Owner des Projekts.
+- [ ] Der Agent kann Office-Dateien lesen, erzeugen und bearbeiten
+      (Dokument-Skills + Werkzeuge in der Baseline) und stellt Ergebnisse zum
+      Herunterladen bereit.
+
 ## 5. Nicht-funktionale Anforderungen
 
 - **Lokal:** Plattform, Sandboxes, Git-Repo und DB laufen vollständig auf
