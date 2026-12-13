@@ -181,6 +181,9 @@ export class DaemonAgentRunner implements AgentRunner {
           prompt: options.prompt,
           resumeSessionId: options.resumeSessionId,
           model,
+          ...(options.attachments !== undefined && options.attachments.length > 0
+            ? { attachments: [...options.attachments] }
+            : {}),
         });
         gesendet = sent;
         if (!sent) {

@@ -61,6 +61,13 @@ const ERLAUBTE_IMPORTE: ReadonlyArray<{ muster: RegExp; grund: string }> = [
   // Eingebaute Zusatz-System-Anweisung: importfreie Textfunktion, geteilt mit
   // dem Host-Runner, damit Dev- und VM-Pfad denselben Default haben.
   { muster: /^\.\.\/appendPrompt$/, grund: 'geteilter Default-Prompt (importfrei)' },
+  // Datei-Anhänge eines Turns (Pfadliste + Inline-Bildblöcke): importfreie
+  // Funktionen, geteilt mit dem Host-Runner — der Daemon baut damit die
+  // User-Nachricht in der VM, wo die Dateien liegen.
+  { muster: /^\.\.\/attachments$/, grund: 'geteilte Anhang-Aufbereitung (importfrei)' },
+  // Dateizugriff in der VM: der Daemon liest Inline-Bilder aus dem nur
+  // lesbaren Upload-Mount. Laufzeit-Modul, kein Host-Code.
+  { muster: /^node:fs$/, grund: 'Laufzeit-Modul (Inline-Bilder aus /uploads lesen)' },
   // Preview-Status-Vokabular: bewusst importfrei gehalten (s. oxlint.config.ts),
   // genau damit es gefahrlos ins VM-Bundle darf.
   { muster: /^\.\.\/\.\.\/preview\/[^/]+$/, grund: 'importfreies Preview-Vokabular' },

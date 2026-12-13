@@ -105,6 +105,13 @@ export async function buildTemplateBaseline(options: BuildBaselineOptions): Prom
         'apt-get update -qq >/dev/null 2>&1 && apt-get install -y -qq tini monit >/dev/null 2>&1',
     },
     {
+      // Lange PDFs liest das Read-Tool seitenweise und rendert die Seiten mit
+      // `pdftoppm` — ohne poppler scheitert jeder Seitenbereich. Die
+      // apt-Listen stammen aus dem Schritt davor.
+      beschreibung: 'poppler-utils (PDF-Seiten für hochgeladene Dokumente) installieren',
+      script: 'apt-get install -y -qq --no-install-recommends poppler-utils >/dev/null 2>&1',
+    },
+    {
       // node_modules vom Host ausschließen — die VM installiert selbst (Linux-Artefakte).
       beschreibung: 'Template kopieren + Dependencies installieren',
       script:

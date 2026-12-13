@@ -1,3 +1,5 @@
+import { DEFAULT_UPLOAD_LIMITS } from '@macvibes/shared';
+import { UploadStore } from '../../services/uploads/uploadStore';
 import { describe, expect, test } from 'bun:test';
 import { parse, subscribe } from 'graphql';
 import { FakeAgentRunner } from '../../agent/fakeRunner';
@@ -58,6 +60,11 @@ async function setupSchemaTest(graceMs = 30, startDelayMs = 0): Promise<Setup> {
   const manager = new SandboxManager({ provider, graceMs, idleMs: 10_000, maxSandboxes: 8 });
   const chatService = new ChatService(db, new FakeAgentRunner(1), {});
   const config = loadConfig();
+  const uploads = new UploadStore({
+    db,
+    macvibesHome: '/nonexistent/macvibes-test',
+    limits: DEFAULT_UPLOAD_LIMITS,
+  });
 
   const contextFor = async (username: string): Promise<GraphQLContext> => {
     const user = username === 'marco' ? owner : await createUser(db, username);
@@ -76,6 +83,7 @@ async function setupSchemaTest(graceMs = 30, startDelayMs = 0): Promise<Setup> {
       },
       sandboxManager: manager,
       chatService,
+      uploads,
       clientIp: null,
     };
   };

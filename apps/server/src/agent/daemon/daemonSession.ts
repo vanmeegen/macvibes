@@ -1,3 +1,4 @@
+import { buildUserContent, type TurnAttachment, type UserContent } from '../attachments';
 import { agentEventsFromMessage } from '../sdkMessageMapping';
 import type { AgentEvent } from '../events';
 import type { DaemonToHostMessage } from './protocol';
@@ -8,7 +9,7 @@ import type { DaemonToHostMessage } from './protocol';
  */
 export interface SdkUserMessage {
   type: 'user';
-  message: { role: 'user'; content: string };
+  message: { role: 'user'; content: UserContent };
   parent_tool_use_id: null;
 }
 
@@ -33,6 +34,10 @@ export interface DaemonSessionConfig {
   /** Arbeitsverzeichnis des Agenten in der VM (gemounteter Workspace). */
   cwd: string;
   emit: (message: DaemonToHostMessage) => void;
+  /** Wurzel der hochgeladenen Dateien (in der VM: UPLOADS_GUEST_DIR). */
+  uploadsDir?: string;
+  /** Liest ein Inline-Bild; fehlt die Naht, gibt es nur Pfade. */
+  readFile?: (path: string) => Uint8Array;
   /**
    * Wie lange nach einem Abbruch auf das SDK-`result` des abgebrochenen Turns
    * gewartet wird, bevor die Query als stumm gilt und verworfen wird.
@@ -48,6 +53,7 @@ export interface StartTurnParams {
   prompt: string;
   resumeSessionId: string | null;
   model: string;
+  attachments?: readonly TurnAttachment[];
 }
 
 interface PushIterable<T> {
@@ -171,9 +177,23 @@ export class DaemonSession {
     this.interrupted = false;
     this.live.input.push({
       type: 'user',
-      message: { role: 'user', content: params.prompt },
+      message: { role: 'user', content: this.userContent(params) },
       parent_tool_use_id: null,
     });
+  }
+
+  private userContent(params: StartTurnParams): UserContent {
+    const attachments = params.attachments ?? [];
+    const { uploadsDir, readFile } = this.config;
+    if (attachments.length === 0 || uploadsDir === undefined) return params.prompt;
+    const read =
+      readFile ??
+      ((): Uint8Array => {
+        throw new Error('kein Dateizugriff konfiguriert');
+      });
+    return buildUserContent(params.prompt, attachments, uploadsDir, read, (message) =>
+      console.error(`Agent-Daemon: ${message}`),
+    );
   }
 
   /**

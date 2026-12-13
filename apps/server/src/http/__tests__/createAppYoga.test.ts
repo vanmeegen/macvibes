@@ -4,13 +4,17 @@ import { loadConfig } from '../../config';
 import { createDb, type Db } from '../../db/client';
 import { SandboxManager } from '../../sandbox/sandboxManager';
 import type { SandboxContext, SandboxHandle, SandboxProvider } from '../../sandbox/provider';
+import { DEFAULT_UPLOAD_LIMITS } from '@macvibes/shared';
 import { ChatService } from '../../services/chatService';
+import { UploadStore } from '../../services/uploads/uploadStore';
 import { createTestDb } from '../../testing/testUtils';
 import { createAppYoga } from '../createAppYoga';
 
 const HOST = 'mac.local:4000';
 
-function makeYoga(overrides: { db?: Db } = {}): ReturnType<typeof createAppYoga> {
+function makeYoga(
+  overrides: { db?: Db; macvibesHome?: string } = {},
+): ReturnType<typeof createAppYoga> {
   const db = overrides.db ?? createTestDb();
   const provider: SandboxProvider = {
     async start(_context: SandboxContext): Promise<SandboxHandle> {
@@ -23,11 +27,23 @@ function makeYoga(overrides: { db?: Db } = {}): ReturnType<typeof createAppYoga>
     idleMs: 1000,
     maxSandboxes: 8,
   });
-  const chatService = new ChatService(db, new FakeAgentRunner(1), {});
+  const uploads = new UploadStore({
+    db,
+    macvibesHome: overrides.macvibesHome ?? '/nonexistent/macvibes-test',
+    limits: DEFAULT_UPLOAD_LIMITS,
+  });
+  const chatService = new ChatService(db, new FakeAgentRunner(1), {}, { uploads });
   // devWebPort kommt (wie im echten Betrieb) aus dem config-Objekt — nicht
   // aus der Test-Umgebung, damit die Origin-Tests deterministisch bleiben.
   const config = { ...loadConfig(), devWebPort: 5173 };
-  return createAppYoga({ db, config, sandboxManager, chatService });
+  return createAppYoga({
+    db,
+    config,
+    sandboxManager,
+    chatService,
+    uploads,
+    maxUploadBytes: DEFAULT_UPLOAD_LIMITS.maxFileBytes,
+  });
 }
 
 function graphql(headers: Record<string, string>, query = '{ __typename }'): Request {

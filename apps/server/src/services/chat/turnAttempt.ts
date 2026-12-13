@@ -1,3 +1,4 @@
+import type { TurnAttachment } from '../../agent/attachments';
 import {
   agentTimeoutsFor,
   defaultAgentModel,
@@ -39,6 +40,12 @@ export interface TurnAbortSlot {
   abortActiveTurnId: string | null;
 }
 
+/** Anhänge eines Turns samt Host-Verzeichnis (für Runner, die auf dem Host arbeiten). */
+export interface TurnUploads {
+  attachments: TurnAttachment[];
+  uploadsDir: string;
+}
+
 export interface TurnAttemptDeps {
   store: ChatMessageStore;
   runner: AgentRunner;
@@ -50,6 +57,13 @@ export interface TurnAttemptDeps {
     content: string,
   ) => Promise<ChatMessageRow>;
   publish: (projectId: string, message: ChatMessageRow, turnActive: boolean) => void;
+  /**
+   * Datei-Anhänge der Nutzernachricht dieses Turns. Über die turnId gelesen,
+   * nicht aus der Queue mitgeführt: so findet sie auch der Wiederholungsversuch
+   * und ein nach Neustart wieder aufgenommener Turn. Fehlt die Naht, gibt es
+   * keine Uploads (Tests, schlanke Verdrahtung).
+   */
+  attachmentsFor?: (projectId: string, turnId: string) => Promise<TurnUploads>;
   /** Für den Idle-Timer der Sandbox (R9). */
   onAgentActivity: (projectId: string) => void;
   /** Ist der Agent-Daemon der Sandbox verbunden? Nur für die Fehlzeile (A1). */
@@ -176,12 +190,16 @@ export class TurnAttempt {
     const prompt = canResume
       ? this.turn.prompt
       : await store.withHistoryContext(this.projectId, this.turn.turnId, this.turn.prompt);
+    const uploads = await this.deps.attachmentsFor?.(this.projectId, this.turn.turnId);
     const rawHandle = this.deps.runner.startTurn({
       projectId: this.projectId,
       prompt,
       workspaceDir: this.turn.workspaceDir,
       resumeSessionId: canResume ? projectRow.claudeSessionId : null,
       model: this.model,
+      ...(uploads !== undefined && uploads.attachments.length > 0
+        ? { attachments: uploads.attachments, uploadsDir: uploads.uploadsDir }
+        : {}),
     });
     // Ein vom NUTZER ausgelöster Abbruch (Stop-Button, Steering) ist kein
     // Flake und darf deshalb keinen zweiten Durchlauf auslösen. Von aussen

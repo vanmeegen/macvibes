@@ -31,6 +31,49 @@ describe('parseHostToDaemon', () => {
     expect(parseHostToDaemon(raw)?.kind).toBe('start-turn');
   });
 
+  test('start-turn trägt Datei-Anhänge', () => {
+    const attachments = [
+      {
+        relativePath: 'a1/Bericht.pdf',
+        name: 'Bericht.pdf',
+        kind: 'pdf',
+        mediaType: 'application/pdf',
+        sizeBytes: 10,
+        inline: false,
+      },
+    ];
+    const raw = JSON.stringify({
+      kind: 'start-turn',
+      turnId: 't-3',
+      prompt: 'lies das',
+      resumeSessionId: null,
+      model: 'm',
+      attachments,
+    });
+    expect(parseHostToDaemon(raw)).toMatchObject({ kind: 'start-turn', attachments });
+  });
+
+  test('start-turn mit Anhang-Pfad ausserhalb des Upload-Verzeichnisses wird verworfen', () => {
+    const raw = JSON.stringify({
+      kind: 'start-turn',
+      turnId: 't-4',
+      prompt: 'x',
+      resumeSessionId: null,
+      model: 'm',
+      attachments: [
+        {
+          relativePath: '../../etc/passwd',
+          name: 'p',
+          kind: 'pdf',
+          mediaType: 'a/b',
+          sizeBytes: 1,
+          inline: false,
+        },
+      ],
+    });
+    expect(parseHostToDaemon(raw)).toBeNull();
+  });
+
   test('interrupt wird geparst', () => {
     const raw = JSON.stringify({ kind: 'interrupt', turnId: 't-1' });
     expect(parseHostToDaemon(raw)).toEqual({ kind: 'interrupt', turnId: 't-1' });

@@ -5,10 +5,10 @@ import type { ChatEventPayload } from '../services/chatService';
 import { sandboxContextFor, sendMessageToProject } from '../services/projectSessionService';
 import { requireProject } from '../services/projectsService';
 import { builder } from './builder';
-import { requireUser, sessionDeps } from './guards';
+import { assertWithinLimit, requireUser, sessionDeps, uploadLimiter } from './guards';
 import { releaseOnClose } from './releaseOnClose';
 import { revalidateStream } from './revalidateStream';
-import { ChatEventRef, ChatMessageRef } from './types';
+import { ChatAttachmentRef, ChatEventRef, ChatMessageRef } from './types';
 
 /** Chat: Verlauf, Live-Events (Subscription = Betrachter), Senden und Stoppen. */
 
@@ -39,6 +39,14 @@ builder.queryFields((t) => ({
       requireUser(ctx);
       return ctx.chatService.isTurnActive(String(args.projectId));
     },
+  }),
+  /** Eigene, hochgeladene und noch nicht gesendete Dateien — für das Eingabefeld nach einem Reload. */
+  pendingAttachments: t.field({
+    type: [ChatAttachmentRef],
+    args: {
+      projectId: t.arg.id({ required: true }),
+    },
+    resolve: (_root, args, ctx) => ctx.uploads.pending(requireUser(ctx), String(args.projectId)),
   }),
 }));
 
@@ -118,6 +126,7 @@ builder.mutationFields((t) => ({
       projectId: t.arg.id({ required: true }),
       text: t.arg.string({ required: true }),
       interrupt: t.arg.boolean({ required: false }),
+      attachmentIds: t.arg.idList({ required: false }),
     },
     resolve: async (_root, args, ctx) => {
       const user = requireUser(ctx);
@@ -125,7 +134,40 @@ builder.mutationFields((t) => ({
         projectId: String(args.projectId),
         text: args.text,
         interrupt: args.interrupt === true,
+        attachmentIds: (args.attachmentIds ?? []).map(String),
       });
+      return true;
+    },
+  }),
+  /**
+   * Datei hochladen (GraphQL-Multipart). Die Datei wird geprüft, BEVOR sie
+   * irgendwo ankommt, wo eine VM sie sieht (services/uploads); eine
+   * abgelehnte Datei kommt als Fehler mit Begründung zurück. Owner-only —
+   * die Prüfung liegt im Service.
+   */
+  uploadAttachment: t.field({
+    type: ChatAttachmentRef,
+    args: {
+      projectId: t.arg.id({ required: true }),
+      file: t.arg({ type: 'File', required: true }),
+    },
+    resolve: async (_root, args, ctx) => {
+      const user = requireUser(ctx);
+      assertWithinLimit(ctx, uploadLimiter, [`user:${user.id}`]);
+      return ctx.uploads.accept(user, {
+        projectId: String(args.projectId),
+        name: args.file.name,
+        bytes: new Uint8Array(await args.file.arrayBuffer()),
+      });
+    },
+  }),
+  /** Einen noch nicht gesendeten Anhang wieder entfernen. */
+  removeAttachment: t.boolean({
+    args: {
+      id: t.arg.id({ required: true }),
+    },
+    resolve: async (_root, args, ctx) => {
+      await ctx.uploads.remove(requireUser(ctx), String(args.id));
       return true;
     },
   }),

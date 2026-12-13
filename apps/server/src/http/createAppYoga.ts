@@ -1,11 +1,13 @@
 import { GraphQLError, type GraphQLErrorOptions } from 'graphql';
 import { createYoga, Logger, maskError as yogaMaskError, type Plugin } from 'graphql-yoga';
 import { useCookies } from '@whatwg-node/server-plugin-cookies';
+import { formatBytes } from '@macvibes/shared';
 import { DomainError } from '../core/errors';
 import type { Db } from '../db/client';
 import type { ServerConfig } from '../config';
 import type { SandboxManager } from '../sandbox/sandboxManager';
 import type { ChatService } from '../services/chatService';
+import type { UploadStore } from '../services/uploads/uploadStore';
 import { resolveSession } from '../services/authService';
 import {
   clearSessionCookie,
@@ -28,6 +30,9 @@ export interface AppYogaDeps {
   config: ServerConfig;
   sandboxManager: SandboxManager;
   chatService: ChatService;
+  uploads: UploadStore;
+  /** Grösste einzelne Upload-Datei — Yoga bricht darüber schon beim Lesen ab. */
+  maxUploadBytes: number;
 }
 
 /**
@@ -154,12 +159,48 @@ function useCsrfGuard(originsFor: (request: Request) => string[]): Plugin<YogaSe
   };
 }
 
+/** Platz für die Multipart-Hülle (Operations-JSON, Trenner) um die Datei herum. */
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
+
+/**
+ * Deckel für Datei-Uploads, BEVOR der Body gelesen wird: Yoga liest einen
+ * Multipart-Request vollständig in den Speicher. Ohne angekündigte Länge
+ * (oder mit zu grosser) wird der Request gar nicht erst angenommen — Browser
+ * senden bei FormData immer eine Content-Length. Die genaue Grössenprüfung
+ * der Datei selbst folgt im UploadStore.
+ */
+function useUploadSizeGuard(maxUploadBytes: number): Plugin<YogaServerContext> {
+  return {
+    onRequest({ request, endResponse }) {
+      if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('multipart/')) {
+        return;
+      }
+      const announced = Number(request.headers.get('content-length') ?? '');
+      const limit = maxUploadBytes + MULTIPART_OVERHEAD_BYTES;
+      if (Number.isFinite(announced) && announced > 0 && announced <= limit) return;
+      endResponse(
+        new Response(
+          JSON.stringify({
+            errors: [
+              {
+                message: `Die Datei ist zu groß (erlaubt ${formatBytes(maxUploadBytes)}).`,
+                extensions: { code: 'DOMAIN_ERROR' },
+              },
+            ],
+          }),
+          { status: 413, headers: { 'content-type': 'application/json' } },
+        ),
+      );
+    },
+  };
+}
+
 /**
  * Baut den GraphQL-Server. Eigene Datei (statt inline in index.ts), damit die
  * HTTP-Ebene ohne Bun.serve testbar ist — `yoga.fetch(new Request(...))`.
  */
 export function createAppYoga(deps: AppYogaDeps) {
-  const { db, config, sandboxManager, chatService } = deps;
+  const { db, config, sandboxManager, chatService, uploads, maxUploadBytes } = deps;
   // EINMAL beim Aufbau aus der Config (M6) — vorher wurde die Env-Variable
   // MACVIBES_ALLOWED_ORIGINS bei jedem Request neu gelesen und geparst.
   const configuredOrigins = config.allowedOrigins;
@@ -196,7 +237,7 @@ export function createAppYoga(deps: AppYogaDeps) {
       allowedHeaders: ['content-type'],
       methods: ['GET', 'POST', 'OPTIONS'],
     }),
-    plugins: [useCookies(), useCsrfGuard(originsFor)],
+    plugins: [useCookies(), useCsrfGuard(originsFor), useUploadSizeGuard(maxUploadBytes)],
     context: async ({ request, ip }) => {
       const token = await readSessionToken(request);
       const currentUser = token ? await resolveSession(db, config, token) : null;
@@ -215,6 +256,7 @@ export function createAppYoga(deps: AppYogaDeps) {
         },
         sandboxManager,
         chatService,
+        uploads,
         clientIp: ip ?? null,
       };
     },

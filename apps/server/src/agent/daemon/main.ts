@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { query } from '@anthropic-ai/claude-agent-sdk';
-import { GUEST_WORKDIR, MONIT_HTTPD_PORT } from '../../core/vmContract';
+import { GUEST_WORKDIR, MONIT_HTTPD_PORT, UPLOADS_GUEST_DIR } from '../../core/vmContract';
 import { httpProbe } from '../../preview/httpProbe';
 import { defaultAppendSystemPrompt } from '../appendPrompt';
 import { DaemonSession } from './daemonSession';
@@ -19,6 +20,7 @@ import type { DaemonToHostMessage } from './protocol';
  * Env:
  * - MACVIBES_AGENT_GATEWAY_URL  ws://host.microsandbox.internal:<port>/agent?sandbox=…&token=…
  * - MACVIBES_AGENT_CWD          Arbeitsverzeichnis (Default: GUEST_WORKDIR)
+ * - MACVIBES_UPLOADS_DIR         Wurzel der hochgeladenen Dateien (Default: UPLOADS_GUEST_DIR)
  * - MACVIBES_AGENT_APPEND_PROMPT  optionale Zusatz-System-Anweisung (Default: agent/appendPrompt)
  * - MACVIBES_LOCAL_CONTEXT_TOKENS  Kontextfenster lokaler Modelle fürs SDK (s. sdkEnv)
  */
@@ -45,6 +47,8 @@ const send = (message: DaemonToHostMessage): boolean => connection?.send(message
 
 const session = new DaemonSession({
   cwd,
+  uploadsDir: process.env['MACVIBES_UPLOADS_DIR'] ?? UPLOADS_GUEST_DIR,
+  readFile: (path) => readFileSync(path),
   emit: (message: DaemonToHostMessage) => {
     if (message.kind === 'event') {
       console.log(`Agent-Daemon: Event ${message.event.type} (Turn ${message.turnId})`);

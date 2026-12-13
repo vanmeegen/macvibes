@@ -1,5 +1,7 @@
-import { query } from '@anthropic-ai/claude-agent-sdk';
+import { readFileSync } from 'node:fs';
+import { query, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { defaultAppendSystemPrompt } from './appendPrompt';
+import { buildUserContent } from './attachments';
 import type { AgentEvent } from './events';
 import type { AgentRunner, TurnHandle, TurnOptions } from './runner';
 import { agentEventsFromMessage } from './sdkMessageMapping';
@@ -29,7 +31,7 @@ export class ClaudeAgentRunner implements AgentRunner {
       this.options.appendSystemPrompt ?? defaultAppendSystemPrompt(options.workspaceDir);
 
     const stream = query({
-      prompt: options.prompt,
+      prompt: promptFor(options),
       options: {
         cwd: options.workspaceDir,
         model: options.model,
@@ -50,6 +52,31 @@ export class ClaudeAgentRunner implements AgentRunner {
       abort: () => abortController.abort(),
     };
   }
+}
+
+/**
+ * Ohne Anhänge der blosse Prompt-String (wie bisher). Mit Anhängen eine
+ * einzelne User-Nachricht im Streaming-Input-Format — nur so nimmt das SDK
+ * Bildblöcke an.
+ */
+function promptFor(options: TurnOptions): string | AsyncIterable<SDKUserMessage> {
+  const attachments = options.attachments ?? [];
+  if (attachments.length === 0 || options.uploadsDir === undefined) return options.prompt;
+  const content = buildUserContent(
+    options.prompt,
+    attachments,
+    options.uploadsDir,
+    (path) => readFileSync(path),
+    (message) => console.error(`ClaudeAgentRunner: ${message}`),
+  );
+  if (typeof content === 'string') return content;
+  return (async function* (): AsyncGenerator<SDKUserMessage> {
+    yield {
+      type: 'user',
+      message: { role: 'user', content },
+      parent_tool_use_id: null,
+    } as SDKUserMessage;
+  })();
 }
 
 /**

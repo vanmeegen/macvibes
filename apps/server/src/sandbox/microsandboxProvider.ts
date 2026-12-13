@@ -3,10 +3,16 @@ import { dirname, join } from 'node:path';
 import {
   agentConfigDirFor,
   bunCacheDirFor,
+  uploadsDirFor,
   ensureWorkspace,
   projectVolumeDir,
 } from '../core/workspaceService';
-import { AGENT_CONFIG_GUEST_DIR, GUEST_WORKDIR, MONIT_HTTPD_PORT } from '../core/vmContract';
+import {
+  AGENT_CONFIG_GUEST_DIR,
+  GUEST_WORKDIR,
+  MONIT_HTTPD_PORT,
+  UPLOADS_GUEST_DIR,
+} from '../core/vmContract';
 import { baselineBootstrapScript, baselineExists, baselineSnapshotName } from './baselineService';
 import { httpProbe } from '../preview/httpProbe';
 import {
@@ -144,6 +150,10 @@ export class MicrosandboxSandboxProvider implements SandboxProvider {
     // Persistenter Bun-Cache (ADR 0002) — Delta-Pakete überleben VM-Neustarts.
     const bunCacheDir = bunCacheDirFor(this.config.macvibesHome, context.projectId);
     mkdirSync(bunCacheDir, { recursive: true });
+    // Hochgeladene Dateien — nur lesbar in der VM. Schon beim Start anlegen:
+    // der Mount braucht das Verzeichnis, auch wenn noch nichts hochgeladen ist.
+    const uploadsDir = uploadsDirFor(this.config.macvibesHome, context.projectId);
+    mkdirSync(uploadsDir, { recursive: true });
 
     // Baseline-Fork (B5b) ist Pflicht: der Snapshot enthält neben node_modules
     // auch tini/monit (PID 1) und das Agent SDK — ohne ihn bootet die VM nicht.
@@ -166,7 +176,12 @@ export class MicrosandboxSandboxProvider implements SandboxProvider {
     // ein Wurf aus dem Start selbst (msb-Schemakonflikt, fehlender Snapshot,
     // OOM) ging daran vorbei und leckte Port und Token.
     try {
-      await this.bootVm(context, name, hostPort, { workspaceDir, agentConfigDir, bunCacheDir });
+      await this.bootVm(context, name, hostPort, {
+        workspaceDir,
+        agentConfigDir,
+        bunCacheDir,
+        uploadsDir,
+      });
     } catch (error) {
       this.config.agentDaemon.revokeToken(name);
       // Erst die VM stoppen, DANN den Port freigeben: bis dahin hält sie ihn,
@@ -225,7 +240,7 @@ export class MicrosandboxSandboxProvider implements SandboxProvider {
     context: SandboxContext,
     name: string,
     hostPort: number,
-    dirs: { workspaceDir: string; agentConfigDir: string; bunCacheDir: string },
+    dirs: { workspaceDir: string; agentConfigDir: string; bunCacheDir: string; uploadsDir: string },
   ): Promise<void> {
     const services = buildVmServices({
       devCommand: context.devCommand,
@@ -274,6 +289,9 @@ export class MicrosandboxSandboxProvider implements SandboxProvider {
         { host: dirs.workspaceDir, guest: GUEST_WORKDIR },
         { host: dirs.agentConfigDir, guest: AGENT_CONFIG_GUEST_DIR },
         { host: dirs.bunCacheDir, guest: BUN_CACHE_GUEST_DIR },
+        // Read-only: der Agent liest die Originale, verändert sie aber nicht,
+        // und ein kompromittierter Gast kann dem Nutzer nichts unterschieben.
+        { host: dirs.uploadsDir, guest: UPLOADS_GUEST_DIR, readonly: true },
         { host: etcDir, guest: VM_ETC_DIR, readonly: true },
         { host: this.config.agentDaemon.bundleDir, guest: VM_BIN_DIR, readonly: true },
       ],

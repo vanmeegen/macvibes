@@ -1,3 +1,4 @@
+import { parseTurnAttachments, type TurnAttachment } from '../attachments';
 import type { AgentEvent } from '../events';
 import { PREVIEW_STATUSES } from '../../preview/status';
 import type { PreviewStatus } from '../../preview/status';
@@ -20,6 +21,8 @@ export type HostToDaemonMessage =
       /** Claude-Session zum Fortsetzen — null für frischen Start (Recovery-Politik liegt beim Host). */
       resumeSessionId: string | null;
       model: string;
+      /** Datei-Anhänge; fehlt das Feld, hat der Turn keine. */
+      attachments?: TurnAttachment[];
     }
   | { kind: 'interrupt'; turnId: string }
   /** Antwort auf einen Daemon-ping — Liveness-Beweis für die Host→VM-Richtung. */
@@ -88,7 +91,9 @@ export function parseHostToDaemon(raw: string): HostToDaemonMessage | null {
 
   if (msg['kind'] === 'start-turn') {
     const resume = msg['resumeSessionId'];
+    const attachments = parseTurnAttachments(msg['attachments']);
     if (
+      attachments !== null &&
       typeof msg['turnId'] === 'string' &&
       typeof msg['prompt'] === 'string' &&
       typeof msg['model'] === 'string' &&
@@ -100,6 +105,7 @@ export function parseHostToDaemon(raw: string): HostToDaemonMessage | null {
         prompt: msg['prompt'],
         resumeSessionId: resume,
         model: msg['model'],
+        ...(attachments.length > 0 ? { attachments } : {}),
       };
     }
     return null;

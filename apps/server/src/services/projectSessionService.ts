@@ -196,6 +196,9 @@ export async function enterProjectSession(
   }
 }
 
+/** Text einer Nachricht, die nur aus Anhängen besteht. */
+export const ATTACHMENT_ONLY_TEXT = 'Bitte sieh dir die angehängten Dateien an.';
+
 /**
  * Chat-Nachricht senden: Ownership prüfen (F10), Text validieren, Sandbox
  * hochfahren (R6), an den ChatService übergeben und die Aktivität bumpen. Der
@@ -206,7 +209,7 @@ export async function enterProjectSession(
 export async function sendMessageToProject(
   deps: ProjectSessionDeps,
   user: UserRow,
-  input: { projectId: string; text: string; interrupt: boolean },
+  input: { projectId: string; text: string; interrupt: boolean; attachmentIds?: readonly string[] },
 ): Promise<void> {
   const { db, sandbox, chat, macvibesHome } = deps;
   // ERST autorisieren, DANN Seiteneffekte (F10-Muster wie bei
@@ -215,7 +218,10 @@ export async function sendMessageToProject(
   // zusätzlich SELBST (M5) — hier ist es die zweite Sicherung plus die
   // Reihenfolge-Garantie.
   const project = await getProjectOwned(db, user, input.projectId);
-  const text = input.text.trim();
+  const attachmentIds = input.attachmentIds ?? [];
+  // Nur Anhänge, kein Text: die Nachricht bekommt einen Standardsatz, damit
+  // Chat-Zeile, Verlaufskontext und Commit-Betreff nie leer sind.
+  const text = input.text.trim() || (attachmentIds.length > 0 ? ATTACHMENT_ONLY_TEXT : '');
   if (text.length === 0) {
     throw new DomainError('Nachricht darf nicht leer sein');
   }
@@ -230,6 +236,7 @@ export async function sendMessageToProject(
     workspaceDir,
     text,
     interrupt: input.interrupt,
+    ...(attachmentIds.length > 0 ? { attachmentIds } : {}),
   });
   // N4: Zwischen dem ensureRunning oben und dem queue.push im ChatService
   // liegt ein await (Ownership-Read, M5) — in diesem Mikro-Fenster ist isBusy

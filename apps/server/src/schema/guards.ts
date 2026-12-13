@@ -11,6 +11,8 @@ import type { GraphQLContext } from './builder';
  */
 export const loginLimiter = createRateLimiter({ windowMs: 5 * 60_000, max: 20 });
 export const registerLimiter = createRateLimiter({ windowMs: 60 * 60_000, max: 10 });
+/** Uploads pro Nutzer — jeder kostet Prüfung und Plattenplatz. */
+export const uploadLimiter = createRateLimiter({ windowMs: 10 * 60_000, max: 120 });
 
 export function assertWithinLimit(ctx: GraphQLContext, limiter: RateLimiter, keys: string[]): void {
   // MACVIBES_RATE_LIMIT_DISABLED=1 (nur E2E) — seit M6 über die Config.

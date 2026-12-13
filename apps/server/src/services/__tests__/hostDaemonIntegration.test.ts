@@ -38,14 +38,16 @@ class SkriptQuery implements QueryHandle {
   ) {
     void (async () => {
       for await (const message of prompt) {
+        // Ohne Anhänge ist der Inhalt der blosse Prompt-String.
+        const content = String(message.message.content);
         if (this.verhalten === 'stumm') continue;
         this.inArbeit = true;
         this.push({ type: 'system', subtype: 'init', session_id: this.sessionId });
-        if (this.verhalten === 'langsam' && !message.message.content.includes('schnell')) {
+        if (this.verhalten === 'langsam' && !content.includes('schnell')) {
           this.pushText('ich arbeite noch …');
           continue; // kein result — der Turn „läuft", bis ihn jemand abbricht
         }
-        this.pushText(`Antwort auf: ${message.message.content}`);
+        this.pushText(`Antwort auf: ${content}`);
         this.push({ type: 'result', subtype: 'success', session_id: this.sessionId });
         this.inArbeit = false;
       }

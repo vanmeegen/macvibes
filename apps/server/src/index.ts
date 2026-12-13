@@ -31,6 +31,7 @@ import { createVmTokenRegistry } from './core/vmTokens';
 import { createAutoCommitter } from './services/autoCommitService';
 import { ensureAdmin, purgeExpiredSessions, resolveSession } from './services/authService';
 import { ChatService } from './services/chatService';
+import { UploadStore } from './services/uploads/uploadStore';
 import { ensureBareRepo } from './core/gitService';
 import { startMirrorScheduler } from './services/mirrorService';
 import { MODEL_SERVER_UNAVAILABLE, startModelServer } from './services/modelServerService';
@@ -39,7 +40,11 @@ import {
   pruefeLokalesKontextfenster,
 } from './services/localContextCheck';
 import { ShutdownSequence } from './shutdownSequence';
-import { FIXED_SHUTDOWN_STEP_TIMEOUTS_MS, sandboxShutdownBudgetMs } from '@macvibes/shared';
+import {
+  DEFAULT_UPLOAD_LIMITS,
+  FIXED_SHUTDOWN_STEP_TIMEOUTS_MS,
+  sandboxShutdownBudgetMs,
+} from '@macvibes/shared';
 import { initHotReload } from './devHotReload';
 import { bridgeKeySicherstellen, mitBridgeKey } from '../local-router/bridgeKey';
 
@@ -427,6 +432,13 @@ function selectAgentRunner() {
 
 const agentRunner = selectAgentRunner();
 
+// Datei-Uploads: Quarantäne → Prüfung → nur lesbares Upload-Verzeichnis.
+const uploadStore = new UploadStore({
+  db,
+  macvibesHome: config.macvibesHome,
+  limits: DEFAULT_UPLOAD_LIMITS,
+});
+
 const chatService = new ChatService(
   db,
   agentRunner,
@@ -451,13 +463,21 @@ const chatService = new ChatService(
     // wartet, bevor sein eigener Timeout greift.
     timeouts: config.agent.timeouts,
     prewarmEnabled: config.agent.prewarm,
+    uploads: uploadStore,
   },
 );
 chatServiceRef = chatService;
 
 // devWebPort (F5) zieht createAppYoga selbst aus dem config-Objekt — wie
 // allowedOrigins; Begründung dort am allowedOrigins-Aufruf.
-const yoga = createAppYoga({ db, config, sandboxManager, chatService });
+const yoga = createAppYoga({
+  db,
+  config,
+  sandboxManager,
+  chatService,
+  uploads: uploadStore,
+  maxUploadBytes: DEFAULT_UPLOAD_LIMITS.maxFileBytes,
+});
 
 const server = Bun.serve({
   port: config.port,

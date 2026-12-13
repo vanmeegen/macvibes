@@ -1,4 +1,6 @@
+import type { TurnAttachment } from '../agent/attachments';
 import type { AgentRunner, TurnHandle } from '../agent/runner';
+import { DomainError } from '../core/errors';
 import type { Db } from '../db/client';
 import type { ChatMessageRow, UserRow } from '../db/schema';
 import { ChatEventBus, type ChatEventPayload } from './chat/chatEventBus';
@@ -35,6 +37,19 @@ export interface SendMessageInput {
   text: string;
   /** Mid-Turn-Steering (Phase C): laufenden Turn abbrechen und neu ansetzen. */
   interrupt?: boolean;
+  /** IDs zuvor hochgeladener, geprüfter Dateien (services/uploads). */
+  attachmentIds?: readonly string[];
+}
+
+/**
+ * Was der ChatService von der Upload-Ablage braucht (Dependency Inversion —
+ * der UploadStore erfüllt es strukturell).
+ */
+export interface ChatUploads {
+  claim(user: UserRow, projectId: string, ids: readonly string[], turnId: string): Promise<void>;
+  unclaim(turnId: string): Promise<void>;
+  turnAttachments(turnId: string): Promise<TurnAttachment[]>;
+  hostDir(projectId: string): string;
 }
 
 type QueuedTurn = AttemptTurn;
@@ -129,6 +144,8 @@ export interface ChatServiceOptions {
    * (sonst quadratisch in der Antwortlänge). 0 = jedes Delta sofort.
    */
   agentDeltaFlushMs?: number | undefined;
+  /** Upload-Ablage; ohne sie nimmt der Chat keine Anhänge an. */
+  uploads?: ChatUploads | undefined;
 }
 
 export class ChatService {
@@ -139,6 +156,7 @@ export class ChatService {
   private readonly warmup: ConfigWarmup;
   /** Was jeder Turn-Versuch braucht — einmal aufgelöst (Timeouts, Senken). */
   private readonly attemptDeps: TurnAttemptDeps;
+  private readonly uploads: ChatUploads | null;
 
   constructor(
     private readonly db: Db,
@@ -147,6 +165,8 @@ export class ChatService {
     options: ChatServiceOptions = {},
   ) {
     this.store = new ChatMessageStore(db);
+    const uploads = options.uploads ?? null;
+    this.uploads = uploads;
     const timeouts = options.timeouts ?? {};
     const idleMs = timeouts.idleMs ?? 180_000;
     const slowIdleMs = timeouts.slowIdleMs ?? 600_000;
@@ -156,6 +176,14 @@ export class ChatService {
       insertMessage: (projectId, turnId, role, content) =>
         this.insertMessage(projectId, turnId, role, content),
       publish: (projectId, message, turnActive) => this.publish(projectId, message, turnActive),
+      ...(uploads !== null
+        ? {
+            attachmentsFor: async (projectId: string, turnId: string) => ({
+              attachments: await uploads.turnAttachments(turnId),
+              uploadsDir: uploads.hostDir(projectId),
+            }),
+          }
+        : {}),
       onAgentActivity: (projectId) => this.hooks.onAgentActivity?.(projectId),
       isAgentReachable: (projectId) => this.hooks.isAgentReachable?.(projectId) ?? true,
       fastTimeouts: {
@@ -272,10 +300,26 @@ export class ChatService {
     await getProjectOwned(this.db, user, input.projectId);
     const state = this.state(input.projectId);
     const turnId = crypto.randomUUID();
+    // Anhänge VOR dem Einreihen binden: die Pump kann den Turn schon während
+    // des insertMessage-awaits starten und liest die Anhänge dann über die
+    // turnId. Schlägt das Binden fehl (Datei weg, fremd, schon gesendet),
+    // entsteht weder Queue-Eintrag noch Chat-Zeile.
+    const attachmentIds = input.attachmentIds ?? [];
+    if (attachmentIds.length > 0) {
+      if (this.uploads === null) throw new DomainError('Datei-Anhänge sind nicht eingerichtet.');
+      await this.uploads.claim(user, input.projectId, attachmentIds, turnId);
+    }
     state.queue.push({ turnId, prompt: input.text, workspaceDir: input.workspaceDir });
     try {
       await this.insertMessage(input.projectId, turnId, 'user', input.text);
     } catch (error) {
+      // Ohne Chat-Zeile gehören die Anhänge keiner Nachricht — wieder freigeben,
+      // damit der Nutzer sie beim erneuten Senden noch hat.
+      if (attachmentIds.length > 0) {
+        await this.uploads?.unclaim(turnId).catch((unclaimError: unknown) => {
+          console.error(`Anhänge von Turn ${turnId} liessen sich nicht freigeben:`, unclaimError);
+        });
+      }
       // Der Push steht bewusst VOR dem Insert (Startfenster-Semantik). Wirft
       // der Insert (SQLITE_BUSY, FK-Verletzung bei gleichzeitigem
       // deleteProject), darf der Eintrag nicht verwaisen: niemand ruft danach

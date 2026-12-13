@@ -1,3 +1,4 @@
+import type { TurnAttachment } from './attachments';
 import type { AgentEvent } from './events';
 
 export interface TurnOptions {
@@ -8,6 +9,14 @@ export interface TurnOptions {
   resumeSessionId: string | null;
   /** Modell für diesen Turn (Modellwahl pro Chat/Projekt, s. agentModel.ts). */
   model: string;
+  /** Datei-Anhänge der Nutzernachricht (geprüft und freigegeben) — s. agent/attachments. */
+  attachments?: readonly TurnAttachment[];
+  /**
+   * Upload-Verzeichnis des Projekts auf dem HOST — nur für Runner, die auf dem
+   * Host arbeiten (ClaudeAgentRunner, Fake). Der VM-Daemon kennt seinen
+   * Mountpunkt aus dem Host↔VM-Vertrag.
+   */
+  uploadsDir?: string;
 }
 
 export interface TurnHandle {

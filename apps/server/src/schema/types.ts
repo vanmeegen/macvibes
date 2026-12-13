@@ -1,6 +1,6 @@
 import type { TemplateEntry } from '@macvibes/shared';
 import { effectiveAgentModel, type AgentModelInfo } from '../agent/agentModel';
-import type { ChatMessageRow, UserRow } from '../db/schema';
+import type { ChatAttachmentRow, ChatMessageRow, UserRow } from '../db/schema';
 import type { ChatEventPayload } from '../services/chatService';
 import type { ProjectWithOwner } from '../services/projectsService';
 import { builder } from './builder';
@@ -53,6 +53,19 @@ ProjectRef.implement({
   }),
 });
 
+export const ChatAttachmentRef = builder.objectRef<ChatAttachmentRow>('ChatAttachment');
+ChatAttachmentRef.implement({
+  fields: (t) => ({
+    id: t.exposeID('id'),
+    name: t.exposeString('name'),
+    kind: t.exposeString('kind'),
+    mediaType: t.exposeString('mediaType'),
+    sizeBytes: t.exposeInt('sizeBytes'),
+    width: t.exposeInt('width', { nullable: true }),
+    height: t.exposeInt('height', { nullable: true }),
+  }),
+});
+
 export const ChatMessageRef = builder.objectRef<ChatMessageRow>('ChatMessage');
 ChatMessageRef.implement({
   fields: (t) => ({
@@ -61,6 +74,12 @@ ChatMessageRef.implement({
     turnId: t.exposeString('turnId'),
     role: t.exposeString('role'),
     content: t.exposeString('content'),
+    /** Datei-Anhänge — nur Nutzernachrichten tragen welche. */
+    attachments: t.field({
+      type: [ChatAttachmentRef],
+      resolve: (message, _args, ctx) =>
+        message.role === 'user' ? ctx.uploads.forTurn(message.turnId) : [],
+    }),
     createdAt: t.string({ resolve: (message) => message.createdAt.toISOString() }),
   }),
 });

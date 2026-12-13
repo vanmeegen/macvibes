@@ -52,3 +52,12 @@ export const GUEST_WORKDIR = '/work';
  * fiele still auf die reine HTTP-Probe zurück.
  */
 export const MONIT_HTTPD_PORT = 2812;
+
+/**
+ * Mountpunkt der hochgeladenen Dateien IN der VM — nur lesbar. Der Host
+ * mountet `<Volume>/uploads` dorthin (sandbox/microsandboxProvider), der
+ * Daemon löst die Anhang-Pfade eines Turns dagegen auf (agent/attachments).
+ * Bewusst AUSSERHALB des Workspace: was dort läge, würde auto-committet und
+ * gespiegelt, und der Agent könnte die Originale überschreiben.
+ */
+export const UPLOADS_GUEST_DIR = '/uploads';

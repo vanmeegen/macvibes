@@ -47,6 +47,15 @@ export function agentConfigDirFor(macvibesHome: string, projectId: string): stri
 }
 
 /**
+ * Hochgeladene Dateien eines Projekts (`<id>/<Dateiname>`), nur lesbar in die
+ * VM gemountet. Getrennt vom Workspace: nicht in git, nicht im Mirror, vom
+ * Agenten nicht veränderbar. Verschwindet mit dem Projekt-Volume.
+ */
+export function uploadsDirFor(macvibesHome: string, projectId: string): string {
+  return join(projectVolumeDir(macvibesHome, projectId), 'uploads');
+}
+
+/**
  * Persistenter Bun-Install-Cache pro Projekt (ADR 0002): hält NUR die per
  * `bun add` nachinstallierten Delta-Pakete — die Basis kommt weiter aus dem
  * Baseline-Snapshot. Pro Projekt statt global, damit nie zwei VMs gleichzeitig

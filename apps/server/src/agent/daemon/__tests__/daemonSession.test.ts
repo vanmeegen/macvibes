@@ -63,7 +63,13 @@ interface Harness {
   queryParams: QueryParams[];
 }
 
-function makeHarness(options: { interruptGraceMs?: number } = {}): Harness {
+function makeHarness(
+  options: {
+    interruptGraceMs?: number;
+    uploadsDir?: string;
+    readFile?: (path: string) => Uint8Array;
+  } = {},
+): Harness {
   const emitted: DaemonToHostMessage[] = [];
   const queries: FakeQuery[] = [];
   const queryParams: QueryParams[] = [];
@@ -605,5 +611,63 @@ describe('Folge-Turn direkt nach einem Abbruch', () => {
     h.session.startTurn({ ...START, turnId: 't-2', resumeSessionId: 's-1' });
     await tick();
     expect(h.queries).toHaveLength(1);
+  });
+});
+
+describe('DaemonSession — Datei-Anhänge', () => {
+  const bild = {
+    relativePath: 'b2/foto.png',
+    name: 'foto.png',
+    kind: 'png',
+    mediaType: 'image/png',
+    sizeBytes: 3,
+    inline: true,
+  };
+
+  test('Pfad im Text, Inline-Bild als Bildblock — im selben Tick wie der Turn-Start', async () => {
+    const gelesen: string[] = [];
+    const h = makeHarness({
+      uploadsDir: '/uploads',
+      readFile: (path) => {
+        gelesen.push(path);
+        return new Uint8Array([1, 2, 3]);
+      },
+    });
+    h.session.startTurn({ ...START, attachments: [bild] });
+    await tick();
+
+    expect(gelesen).toEqual(['/uploads/b2/foto.png']);
+    const content = h.queries[0]?.promptMessages[0]?.message.content;
+    expect(Array.isArray(content)).toBe(true);
+    if (!Array.isArray(content)) return;
+    expect(content[0]).toMatchObject({ type: 'text' });
+    expect(JSON.stringify(content[0])).toContain('/uploads/b2/foto.png');
+    expect(content[1]).toEqual({
+      type: 'image',
+      source: { type: 'base64', media_type: 'image/png', data: 'AQID' },
+    });
+  });
+
+  test('nicht lesbares Bild: der Turn läuft mit dem Pfad weiter', async () => {
+    const h = makeHarness({
+      uploadsDir: '/uploads',
+      readFile: () => {
+        throw new Error('EACCES');
+      },
+    });
+    h.session.startTurn({ ...START, attachments: [bild] });
+    await tick();
+
+    const content = h.queries[0]?.promptMessages[0]?.message.content;
+    expect(typeof content).toBe('string');
+    expect(content).toContain('/uploads/b2/foto.png');
+    expect(eventsFor(h.emitted, START.turnId).some((e) => e.type === 'turn-aborted')).toBe(false);
+  });
+
+  test('ohne Anhänge bleibt der Inhalt der blosse Prompt', async () => {
+    const h = makeHarness({ uploadsDir: '/uploads' });
+    h.session.startTurn({ ...START });
+    await tick();
+    expect(h.queries[0]?.promptMessages[0]?.message.content).toBe('Baue eine Todo-App');
   });
 });

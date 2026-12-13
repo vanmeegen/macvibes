@@ -29,7 +29,13 @@ export class FakeAgentRunner implements AgentRunner {
         await Bun.write(file, `${existing}Notiz: ${options.prompt}\n`);
       }
 
-      for (const word of `Echo: ${options.prompt}`.split(' ')) {
+      // Anhänge im Echo nennen — so prüfen Tests und E2E, dass sie ankommen.
+      const names = (options.attachments ?? []).map((a) => a.name);
+      const echo =
+        names.length > 0
+          ? `Echo: ${options.prompt} [Anhänge: ${names.join(', ')}]`
+          : `Echo: ${options.prompt}`;
+      for (const word of echo.split(' ')) {
         if (aborted) {
           yield { type: 'turn-aborted' };
           return;
