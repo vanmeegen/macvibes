@@ -485,4 +485,81 @@ describe('Ableitungen für die Eingabezeile und die „arbeitet"-Bubble', () => 
     store.applyEvent({ message: message('m5', 'tool', 'Write'), turnActive: false });
     expect(store.showWorkingIndicator).toBe(false);
   });
+
+  describe('Datei-Anhänge', () => {
+    const anhang = {
+      id: 'a1',
+      name: 'Bericht.pdf',
+      kind: 'pdf',
+      mediaType: 'application/pdf',
+      sizeBytes: 10,
+      width: null,
+      height: null,
+    };
+
+    it('sendet die bereiten Anhänge mit und zeigt sie an der eigenen Bubble', async () => {
+      const store = new ChatStore();
+      store.projectId = 'p1';
+      store.attachments.restore([anhang]);
+      store.setDraft('Fasse zusammen');
+      gqlRequestMock.mockResolvedValueOnce({ sendMessage: true });
+
+      await store.send();
+
+      expect(gqlRequestMock.mock.calls[0]?.[1]).toMatchObject({
+        text: 'Fasse zusammen',
+        attachmentIds: ['a1'],
+      });
+      expect(store.messages[0]?.attachments).toEqual([anhang]);
+      expect(store.attachments.items).toEqual([]);
+    });
+
+    it('nur Anhang, kein Text: sendbar, mit Standardsatz', async () => {
+      const store = new ChatStore();
+      store.projectId = 'p1';
+      expect(store.canSend).toBe(false);
+      store.attachments.restore([anhang]);
+      expect(store.canSend).toBe(true);
+      gqlRequestMock.mockResolvedValueOnce({ sendMessage: true });
+
+      await store.send();
+
+      expect(gqlRequestMock.mock.calls[0]?.[1]).toMatchObject({
+        text: 'Bitte sieh dir die angehängten Dateien an.',
+        attachmentIds: ['a1'],
+      });
+    });
+
+    it('scheitert das Senden, kommen Text UND Anhänge zurück ins Eingabefeld', async () => {
+      const store = new ChatStore();
+      store.projectId = 'p1';
+      store.attachments.restore([anhang]);
+      store.setDraft('Fasse zusammen');
+      gqlRequestMock.mockRejectedValueOnce(
+        new Error('Mindestens ein Anhang ist nicht mehr verfügbar'),
+      );
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      await store.send();
+      errorSpy.mockRestore();
+
+      expect(store.draft).toBe('Fasse zusammen');
+      expect(store.attachments.ready).toEqual([anhang]);
+      expect(store.messages).toEqual([]);
+      expect(store.error).toContain('nicht mehr verfügbar');
+    });
+
+    it('ohne Anhänge bleibt der Aufruf wie bisher (kein attachmentIds-Feld)', async () => {
+      const store = new ChatStore();
+      store.projectId = 'p1';
+      store.setDraft('hallo');
+      gqlRequestMock.mockResolvedValueOnce({ sendMessage: true });
+      await store.send();
+      expect(gqlRequestMock.mock.calls[0]?.[1]).toEqual({
+        projectId: 'p1',
+        text: 'hallo',
+        interrupt: false,
+      });
+    });
+  });
 });

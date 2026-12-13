@@ -113,7 +113,7 @@ async function setup(maxUploadBytes = DEFAULT_UPLOAD_LIMITS.maxFileBytes) {
       }),
     );
     form.set('map', JSON.stringify({ 0: ['variables.file'] }));
-    form.set('0', new File([bytes], name));
+    form.set('0', new File([bytes.slice().buffer as ArrayBuffer], name));
     // Über eine echte Request-Instanz serialisieren, damit Content-Type (mit
     // Trenner) UND Content-Length so entstehen wie im Browser.
     const serialized = new Response(form);

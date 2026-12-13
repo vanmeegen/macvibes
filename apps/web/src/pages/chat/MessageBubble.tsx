@@ -4,6 +4,7 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { observer } from 'mobx-react-lite';
 import type { ChatMessage } from '../../api/types';
+import { MessageAttachments } from './MessageAttachments';
 import type { JSX } from 'react';
 
 /** Eine Chat-Nachricht — Darstellung je Rolle (User, Agent, Tool, Thinking, System, Fehler). */
@@ -94,6 +95,9 @@ export const MessageBubble = observer(function MessageBubble({
         }}
       >
         <Typography variant="body2">{message.content}</Typography>
+        {message.attachments !== undefined && message.attachments.length > 0 && (
+          <MessageAttachments attachments={message.attachments} />
+        )}
       </Paper>
     </Box>
   );

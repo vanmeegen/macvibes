@@ -1,3 +1,4 @@
+import AttachFileIcon from '@mui/icons-material/AttachFile';
 import MicIcon from '@mui/icons-material/Mic';
 import SendIcon from '@mui/icons-material/Send';
 import StopIcon from '@mui/icons-material/Stop';
@@ -8,9 +9,11 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import { UPLOAD_ACCEPT } from '@macvibes/shared/uploads';
 import { observer } from 'mobx-react-lite';
 import type { ChatStore } from '../../models/ChatStore';
 import type { SpeechStore } from '../../models/SpeechStore';
+import { ComposerAttachments } from './ComposerAttachments';
 import type { JSX } from 'react';
 
 /** Pulsieren des Mikro-Buttons während der Aufnahme. */
@@ -34,9 +37,43 @@ export const ChatComposer = observer(function ChatComposer({
   chatStore: ChatStore;
   speechStore: SpeechStore;
 }): JSX.Element {
+  const { attachments } = chatStore;
   return (
     <>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      <ComposerAttachments attachments={attachments} />
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ alignItems: 'center' }}
+        // Dateien direkt auf die Eingabezeile ziehen.
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          if (e.dataTransfer.files.length === 0) return;
+          e.preventDefault();
+          void attachments.add([...e.dataTransfer.files]);
+        }}
+      >
+        <Tooltip title="Datei anhängen (Office, PDF, Bilder)">
+          {/* label: öffnet die Dateiauswahl ohne Ref oder Zustand in der Komponente */}
+          <IconButton component="label" aria-label="Datei anhängen" data-testselector="chat-attach">
+            <AttachFileIcon />
+            <input
+              type="file"
+              hidden
+              multiple
+              accept={UPLOAD_ACCEPT}
+              data-testselector="chat-attach-input"
+              onChange={(e) => {
+                const files = [...(e.target.files ?? [])];
+                // Zurücksetzen, damit dieselbe Datei erneut wählbar ist.
+                e.target.value = '';
+                void attachments.add(files);
+              }}
+            />
+          </IconButton>
+        </Tooltip>
         <TextField
           placeholder="Nachricht an den Agenten …"
           size="small"
@@ -45,6 +82,12 @@ export const ChatComposer = observer(function ChatComposer({
           maxRows={6}
           value={chatStore.draft}
           onChange={(e) => chatStore.setDraft(e.target.value)}
+          // Bild aus der Zwischenablage (Screenshot) wird zum Anhang; Text bleibt Text.
+          onPaste={(e) => {
+            if (e.clipboardData.files.length === 0) return;
+            e.preventDefault();
+            void attachments.add([...e.clipboardData.files]);
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();

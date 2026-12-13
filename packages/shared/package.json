@@ -7,7 +7,8 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./node": "./src/node/index.ts"
+    "./node": "./src/node/index.ts",
+    "./uploads": "./src/domain/uploads.ts"
   },
   "scripts": {
     "lint": "oxlint --deny-warnings",

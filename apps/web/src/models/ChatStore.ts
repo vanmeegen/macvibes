@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 import { toErrorMessage } from '../api/errors';
 import { gqlRequest } from '../api/graphqlClient';
 import type { ChatMessage } from '../api/types';
+import { AttachmentsModel } from './AttachmentsModel';
 
 interface ChatEventPayload {
   message: ChatMessage;
@@ -9,7 +10,8 @@ interface ChatEventPayload {
 }
 
 /** Felder einer Chat-Nachricht — Verlaufs-Query und Subscription fragen dieselben ab. */
-const MESSAGE_FIELDS = 'id projectId turnId role content createdAt';
+const MESSAGE_FIELDS =
+  'id projectId turnId role content createdAt attachments { id name kind mediaType sizeBytes width height }';
 
 const CHAT_STATE_QUERY = /* GraphQL */ `
   query ChatState($projectId: ID!) {
@@ -21,8 +23,18 @@ const CHAT_STATE_QUERY = /* GraphQL */ `
 `;
 
 const SEND_MESSAGE_MUTATION = /* GraphQL */ `
-  mutation SendMessage($projectId: ID!, $text: String!, $interrupt: Boolean) {
-    sendMessage(projectId: $projectId, text: $text, interrupt: $interrupt)
+  mutation SendMessage(
+    $projectId: ID!
+    $text: String!
+    $interrupt: Boolean
+    $attachmentIds: [ID!]
+  ) {
+    sendMessage(
+      projectId: $projectId
+      text: $text
+      interrupt: $interrupt
+      attachmentIds: $attachmentIds
+    )
   }
 `;
 
@@ -48,6 +60,9 @@ const CHAT_EVENTS_SUBSCRIPTION = /* GraphQL */ `
     }
   }
 `;
+
+/** Text einer Nachricht, die nur aus Anhängen besteht (Server: ATTACHMENT_ONLY_TEXT). */
+const ATTACHMENT_ONLY_TEXT = 'Bitte sieh dir die angehängten Dateien an.';
 
 /** Präfix der optimistischen (noch nicht serverbestätigten) User-Bubbles. */
 const OPTIMISTIC_PREFIX = 'optimistic-';
@@ -129,10 +144,15 @@ export class ChatStore {
    * Modellen killt ein schnelles „weiter" sonst den Turn, bevor er ein Tool
    * aufruft. Per VITE_MACVIBES_STEER_ON_SEND=true reaktivierbar.
    */
-  constructor(private readonly steerOnSend: boolean = readSteerOnSendEnv()) {
+  constructor(
+    private readonly steerOnSend: boolean = readSteerOnSendEnv(),
+    /** Datei-Anhänge im Eingabefeld — eigenes Modell, eigener Zustand. */
+    readonly attachments: AttachmentsModel = new AttachmentsModel(),
+  ) {
     makeAutoObservable(
       this,
       {
+        attachments: false,
         eventSource: false,
         reconcileTimer: false,
         connectEpoch: false,
@@ -153,9 +173,13 @@ export class ChatStore {
     this.draft = value;
   }
 
-  /** Senden nur mit nicht-leerem Entwurf. */
+  /**
+   * Senden mit Text oder mit mindestens einem fertig hochgeladenen Anhang —
+   * aber nicht, solange noch ein Upload läuft (er fehlte sonst in der Nachricht).
+   */
   get canSend(): boolean {
-    return this.draft.trim().length > 0;
+    if (this.attachments.uploading) return false;
+    return this.draft.trim().length > 0 || this.attachments.hasReady;
   }
 
   /**
@@ -315,7 +339,11 @@ export class ChatStore {
     this.draft = this.entwuerfe.get(projectId) ?? '';
     this.eventSeqVon.clear();
 
-    const geladen = await this.ladeVerlauf(epoch, projectId);
+    const verlauf = this.ladeVerlauf(epoch, projectId);
+    // Der Verlauf geht zuerst raus; die Anhänge fangen ihre Fehler selbst —
+    // ein fehlgeschlagenes Laden kostet nur die Chips.
+    void this.attachments.open(projectId);
+    const geladen = await verlauf;
     // Veraltet? Inzwischen lief ein neuer connect()/disconnect() — dessen
     // Zustand gilt, diese Antwort gehört zu einem verlassenen Projekt.
     if (epoch !== this.connectEpoch) return;
@@ -427,6 +455,8 @@ export class ChatStore {
     // Ein noch laufendes Senden gehört zum verlassenen Projekt — es darf weder
     // den Abgleich noch einen Stopp im nächsten Projekt aufhalten.
     this.sendInFlight = null;
+    // Hochgeladenes bleibt auf dem Server und erscheint beim nächsten Öffnen wieder.
+    this.attachments.close();
     // Den Entwurf beim Projekt lassen, zu dem er gehört.
     if (this.projectId !== null) {
       if (this.draft === '') this.entwuerfe.delete(this.projectId);
@@ -451,8 +481,10 @@ export class ChatStore {
   async send(): Promise<void> {
     const projectId = this.projectId;
     const epoch = this.connectEpoch;
-    const text = this.draft.trim();
-    if (projectId === null || text.length === 0) return;
+    if (projectId === null || !this.canSend) return;
+    const attachments = this.attachments.take();
+    const typed = this.draft.trim();
+    const text = typed.length > 0 ? typed : ATTACHMENT_ONLY_TEXT;
     const turnLiefSchon = this.turnActive;
 
     // Läuft schon ein Turn, wird die neue Nachricht standardmäßig EINGEREIHT
@@ -471,6 +503,7 @@ export class ChatStore {
       role: 'user',
       content: text,
       createdAt: new Date().toISOString(),
+      ...(attachments.length > 0 ? { attachments } : {}),
     });
     this.turnActive = true;
 
@@ -482,14 +515,19 @@ export class ChatStore {
           projectId,
           text,
           interrupt,
+          ...(attachments.length > 0 ? { attachmentIds: attachments.map((a) => a.id) } : {}),
         });
       } catch (err) {
         console.error('ChatStore.send fehlgeschlagen', err);
         // Inzwischen ein anderes Projekt offen? Dann gehören Fehlermeldung,
         // Entwurf und Turn-Status nicht mehr hierher — der Text bleibt als
         // Entwurf beim Projekt, für das er gedacht war.
+        // (Die Anhänge liegen ungesendet auf dem Server und erscheinen beim
+        // nächsten Öffnen des Projekts von selbst wieder.)
         if (epoch !== this.connectEpoch || projectId !== this.projectId) {
-          if (!this.entwuerfe.has(projectId)) this.entwuerfe.set(projectId, text);
+          if (!this.entwuerfe.has(projectId) && typed.length > 0) {
+            this.entwuerfe.set(projectId, typed);
+          }
           return;
         }
         runInAction(() => {
@@ -497,7 +535,8 @@ export class ChatStore {
           // Optimistische Bubble zurücknehmen und Entwurf wiederherstellen (R6)
           // — außer es wurde inzwischen etwas Neues getippt.
           this.messages = this.messages.filter((m) => m.id !== optimisticId);
-          if (this.draft === '') this.draft = text;
+          if (this.draft === '') this.draft = typed;
+          this.attachments.restore(attachments);
           // Lief vorher schon ein Turn, läuft er weiter — den Status dann vom
           // Server holen statt hart auf „kein Turn" zu setzen.
           if (!this.messages.some((m) => m.id.startsWith(OPTIMISTIC_PREFIX)) && !turnLiefSchon) {

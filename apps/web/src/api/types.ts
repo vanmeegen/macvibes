@@ -46,6 +46,17 @@ export interface AgentModelInfo {
 
 type ChatRole = 'user' | 'assistant' | 'thinking' | 'tool' | 'system' | 'error';
 
+/** Hochgeladene, geprüfte Datei (Server: db/schema/chatAttachments). */
+export interface ChatAttachment {
+  id: string;
+  name: string;
+  kind: string;
+  mediaType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+}
+
 export interface ChatMessage {
   id: string;
   projectId: string;
@@ -53,4 +64,6 @@ export interface ChatMessage {
   role: ChatRole;
   content: string;
   createdAt: string;
+  /** Datei-Anhänge — nur an Nutzernachrichten. */
+  attachments?: ChatAttachment[];
 }
