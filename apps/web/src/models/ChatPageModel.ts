@@ -90,10 +90,14 @@ export class ChatPageModel {
     // Eine neue Nutzer-Nachricht (eigene oder die des Owners beim Mitlesen)
     // beginnt einen neuen Turn — die Liste folgt dann wieder dem Ende, auch
     // wenn vorher hochgescrollt war. Antworten des Agenten tun das nicht.
+    // Gezählt, nicht an der ID erkannt: die Server-Fassung ersetzt die
+    // optimistische Bubble (neue ID, gleiche Anzahl) und ist KEINE neue
+    // Nachricht — sonst zöge die Bestätigung jeden wieder ans Ende, der
+    // gleich nach dem Senden hochscrollt.
     this.disposeSendReaction = reaction(
-      () => this.lastUserMessageId,
-      (id) => {
-        if (id !== null) this.scroll.jumpToEnd();
+      () => this.userMessageCount,
+      (count, before) => {
+        if (count > before) this.scroll.jumpToEnd();
       },
     );
     // Ein Fehler der zuvor besuchten Seite gehört nicht über diesen Chat.
@@ -150,14 +154,11 @@ export class ChatPageModel {
     this.routeProjectId = null;
   }
 
-  /** ID der jüngsten Nutzer-Nachricht — ändert sich mit jedem neuen Turn. */
-  private get lastUserMessageId(): string | null {
-    const messages = this.chatStore.messages;
-    for (let i = messages.length - 1; i >= 0; i -= 1) {
-      const message = messages[i];
-      if (message !== undefined && message.role === 'user') return message.id;
-    }
-    return null;
+  /** Anzahl der Nutzer-Nachrichten — wächst mit jedem neuen Turn. */
+  private get userMessageCount(): number {
+    let count = 0;
+    for (const message of this.chatStore.messages) if (message.role === 'user') count += 1;
+    return count;
   }
 
   get project(): Project | null {

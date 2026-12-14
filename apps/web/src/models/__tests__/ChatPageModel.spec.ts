@@ -113,6 +113,47 @@ describe('ChatPageModel', () => {
       model.close();
     });
 
+    it('die Server-Bestätigung der eigenen Nachricht koppelt NICHT erneut an', async () => {
+      // Regression (CI 2026-12-13): die optimistische Bubble wird durch die
+      // Server-Fassung ersetzt — neue ID, aber keine neue Nachricht. Wer
+      // dazwischen hochgescrollt hat, wurde wieder ans Ende gezogen.
+      serveProjects([makeProject({ id: 'p1', owner: alice })]);
+      const { model, chatStore } = makeModel({
+        projects: [makeProject({ id: 'p1', owner: alice })],
+      });
+      model.open('p1');
+      await settle();
+      runInAction(() => {
+        chatStore.projectId = 'p1';
+        chatStore.messages.push({
+          id: 'optimistic-0',
+          projectId: 'p1',
+          turnId: 'optimistic-0',
+          role: 'user',
+          content: 'weiter',
+          createdAt: new Date().toISOString(),
+        });
+      });
+      model.scroll.onScroll({ scrollTop: 600, scrollHeight: 1000, clientHeight: 400 });
+      model.scroll.onScroll({ scrollTop: 100, scrollHeight: 1000, clientHeight: 400 });
+      expect(model.scroll.showJumpToEnd).toBe(true);
+
+      chatStore.applyEvent({
+        message: {
+          id: 'm-user',
+          projectId: 'p1',
+          turnId: 't1',
+          role: 'user',
+          content: 'weiter',
+          createdAt: new Date().toISOString(),
+        },
+      } as Parameters<typeof chatStore.applyEvent>[0]);
+
+      expect(chatStore.messages.map((m) => m.id)).toEqual(['m-user']);
+      expect(model.scroll.showJumpToEnd).toBe(true);
+      model.close();
+    });
+
     it('Antworten des Agenten koppeln NICHT wieder an', async () => {
       serveProjects([makeProject({ id: 'p1', owner: alice })]);
       const { model, chatStore } = makeModel({
