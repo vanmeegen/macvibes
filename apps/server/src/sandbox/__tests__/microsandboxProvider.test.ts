@@ -91,6 +91,7 @@ function providerConfig(home: string, bare: string): MicrosandboxProviderConfig 
     },
     // Kein Gateway im Test: keine Pushes — der Status kommt aus der Probe.
     subscribePreviewStatus: () => () => undefined,
+    subscribeVmMemory: () => () => undefined,
   };
 }
 

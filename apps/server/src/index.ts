@@ -328,6 +328,13 @@ const sandboxProvider = useMicrosandbox
             listener(notification.message.status);
           }
         }),
+      // Speicheranzeige der Live-Session: derselbe Weg wie der Preview-Status.
+      subscribeVmMemory: (sandbox, listener) =>
+        agentGateway.subscribe(sandbox, (notification) => {
+          if (notification.kind === 'message' && notification.message.kind === 'vm-memory') {
+            listener(notification.message.memory);
+          }
+        }),
     })
   : new ProcessSandboxProvider({
       macvibesHome: config.macvibesHome,

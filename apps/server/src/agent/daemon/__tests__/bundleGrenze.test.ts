@@ -75,6 +75,9 @@ const ERLAUBTE_IMPORTE: ReadonlyArray<{ muster: RegExp; grund: string }> = [
   // dafür da, von beiden Seiten gekannt zu werden. VM-tauglich, weil der
   // rekursive Scan seine Importe (heute: keine) mitprüft.
   { muster: /^\.\.\/\.\.\/core\/vmContract$/, grund: 'Host↔VM-Vertrag' },
+  // Speicher-Vokabular (Parser für /proc/meminfo + Wire-Whitelist): der Daemon
+  // misst, der Host prüft mit derselben Funktion. Importfrei.
+  { muster: /^\.\.\/\.\.\/core\/vmMemory$/, grund: 'VM-Speicher-Vokabular (importfrei)' },
   // Das Agent SDK ist in der VM installiert (/opt/macvibes) — kein Host-Code.
   { muster: /^@anthropic-ai\/claude-agent-sdk$/, grund: 'Agent SDK (in der VM installiert)' },
 ];

@@ -4,6 +4,7 @@ import type {
   SandboxHandle,
   SandboxProvider,
   SandboxStatus,
+  VmMemory,
 } from './provider';
 import { DomainError } from '../core/errors';
 
@@ -469,6 +470,13 @@ export class SandboxManager {
     if (entry.status === 'starting') return 'starting';
     if (entry.status !== 'running' || !entry.handle) return 'stopped';
     return entry.handle.previewStatus();
+  }
+
+  /** Arbeitsspeicher der laufenden VM (Speicheranzeige) — sonst null. */
+  vmMemory(projectId: string): VmMemory | null {
+    const entry = this.entries.get(projectId);
+    if (!entry || entry.status !== 'running' || !entry.handle) return null;
+    return entry.handle.vmMemory?.() ?? null;
   }
 
   async stop(projectId: string): Promise<void> {

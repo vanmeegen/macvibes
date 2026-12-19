@@ -28,6 +28,11 @@ const PROJECT_FIELDS = /* GraphQL */ `
   sandboxStatus
   turnActive
   previewStatus
+  vmMemory {
+    totalBytes
+    availableBytes
+    usedBytes
+  }
 `;
 
 const PROJECTS_AND_TEMPLATES_QUERY = /* GraphQL */ `

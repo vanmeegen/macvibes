@@ -351,6 +351,40 @@ describe('ChatPageModel', () => {
       model.close();
     });
 
+    it('Speicheranzeige: zeigt den VM-Speicher der laufenden Sandbox', async () => {
+      const gib = 1024 ** 3;
+      const running = makeProject({
+        id: 'p1',
+        owner: alice,
+        sandboxStatus: 'running',
+        vmMemory: { totalBytes: 4 * gib, availableBytes: 3 * gib, usedBytes: gib },
+      });
+      serveProjects([running]);
+      const { model } = makeModel({ projects: [running] });
+      model.open('p1');
+      await settle();
+
+      expect(model.memory?.label).toBe('RAM 1,0 / 4,0 GiB');
+      model.close();
+    });
+
+    it('Speicheranzeige: ohne laufende Sandbox keine Anzeige', async () => {
+      const gib = 1024 ** 3;
+      const stopped = makeProject({
+        id: 'p1',
+        owner: alice,
+        sandboxStatus: 'stopping',
+        vmMemory: { totalBytes: 4 * gib, availableBytes: 3 * gib, usedBytes: gib },
+      });
+      serveProjects([stopped]);
+      const { model } = makeModel({ projects: [stopped] });
+      model.open('p1');
+      await settle();
+
+      expect(model.memory).toBeNull();
+      model.close();
+    });
+
     it('workingLabel folgt dem Sandbox-Status des Projekts', async () => {
       const starting = makeProject({ id: 'p1', owner: alice, sandboxStatus: 'starting' });
       serveProjects([starting]);

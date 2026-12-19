@@ -17,6 +17,7 @@ export function makeProject(overrides: Partial<Project> & { id: string }): Proje
     lastActivityAt: '2026-07-02T12:00:00.000Z',
     sandboxStatus: 'stopped',
     previewStatus: 'stopped',
+    vmMemory: null,
     turnActive: false,
     ...overrides,
   };

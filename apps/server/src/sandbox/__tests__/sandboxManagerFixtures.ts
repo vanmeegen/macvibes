@@ -1,3 +1,4 @@
+import type { VmMemory } from '../../core/vmMemory';
 import type { PreviewStatus } from '../../preview/status';
 import type { SandboxContext, SandboxHandle, SandboxProvider } from '../provider';
 import { SandboxManager } from '../sandboxManager';
@@ -23,6 +24,8 @@ export class FakeProvider implements SandboxProvider {
   stopCalls: string[] = [];
   /** Settable pro Projekt (Default „ready") — für die M2-Heilungstests. */
   readonly previewStatusVon = new Map<string, PreviewStatus>();
+  /** Speicherbefund pro Projekt (Default: keiner) — Speicheranzeige. */
+  readonly vmMemoryVon = new Map<string, VmMemory>();
   /** Hält jeden Start an, bis das Promise auflöst (Rennen nachstellen). */
   startGate: Promise<void> | null = null;
   /** Hält jeden Stopp an, bis das Promise auflöst. */
@@ -36,6 +39,7 @@ export class FakeProvider implements SandboxProvider {
     return {
       previewHostPort: 9999,
       previewStatus: () => this.previewStatusVon.get(context.projectId) ?? 'ready',
+      vmMemory: () => this.vmMemoryVon.get(context.projectId) ?? null,
       stop: async () => {
         this.stopCalls.push(context.projectId);
         if (this.stopGate !== null) await this.stopGate;

@@ -8,6 +8,7 @@ import { GatewayConnection } from './gatewayConnection';
 import type { QueryHandle } from './daemonSession';
 import { sdkEnvFor } from './sdkEnv';
 import { PreviewStatusReporter } from './previewStatusReporter';
+import { VmMemoryReporter } from './vmMemoryReporter';
 import type { DaemonToHostMessage } from './protocol';
 
 /**
@@ -113,6 +114,16 @@ if (Number.isFinite(previewPort) && previewPort > 0) {
 } else {
   console.error('Agent-Daemon: MACVIBES_PREVIEW_PORT fehlt — kein Preview-Status-Push.');
 }
+
+// Speicheranzeige der Live-Session: Arbeitsspeicher der VM alle 10 s melden.
+// readFileSync statt Bun.file: procfs-Dateien melden Größe 0, Bun.file läse
+// dann nichts.
+new VmMemoryReporter({
+  readMeminfo: () => Promise.resolve(readFileSync('/proc/meminfo', 'utf8')),
+  // Ohne Verbindung verworfen: der nächste Takt bringt einen frischen Wert.
+  send: (memory) => void send({ kind: 'vm-memory', memory }),
+  onError: (error) => console.error('Agent-Daemon: /proc/meminfo nicht lesbar:', error),
+}).start();
 
 // Dauerhafte Verbindung zum Host-Gateway (Anmeldung, Heartbeat, Kommandos,
 // Backoff-Reconnect): gatewayConnection.ts.

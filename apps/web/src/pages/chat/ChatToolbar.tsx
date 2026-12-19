@@ -14,6 +14,7 @@ import type { ChatPageModel } from '../../models/ChatPageModel';
 import type { ChatStore } from '../../models/ChatStore';
 import type { ProjectsStore } from '../../models/ProjectsStore';
 import { BackButton } from '../components/BackButton';
+import { MemoryChip } from '../components/MemoryChip';
 import { StatusChip } from '../components/StatusChip';
 import type { JSX } from 'react';
 
@@ -63,6 +64,14 @@ export const ChatToolbar = observer(function ChatToolbar({
               </MenuItem>
             ))}
           </TextField>
+        )}
+        {/* Speicheranzeige: VM-Speicher, vom Daemon alle 10 s gemeldet. */}
+        {model.memory !== null && (
+          <MemoryChip
+            view={model.memory}
+            testselector="chat-vm-memory"
+            sx={{ mr: 2, display: { xs: 'none', md: 'flex' } }}
+          />
         )}
         {project !== null && (
           // turnActive live aus dem ChatStore (Subscription) — Project.turnActive

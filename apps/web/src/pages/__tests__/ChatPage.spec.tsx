@@ -88,6 +88,30 @@ describe('ChatPage', () => {
     expect(screen.getByTestId('chat-send')).toBeDisabled();
   });
 
+  it('laufende VM: die Kopfzeile zeigt den Arbeitsspeicher', async () => {
+    const gib = 1024 ** 3;
+    renderChat(
+      makeProject({
+        id: 'p1',
+        name: 'Mein Projekt',
+        owner: alice,
+        sandboxStatus: 'running',
+        vmMemory: { totalBytes: 4 * gib, availableBytes: 0.5 * gib, usedBytes: 3.5 * gib },
+      }),
+    );
+
+    const chip = await screen.findByTestId('chat-vm-memory');
+    expect(chip).toHaveTextContent('RAM 3,5 / 4,0 GiB');
+    expect(chip).toHaveAttribute('data-level', 'warn');
+  });
+
+  it('ohne Speicherbefund keine Speicheranzeige', async () => {
+    renderChat(makeProject({ id: 'p1', name: 'Mein Projekt', owner: alice }));
+
+    expect(await screen.findByText('Mein Projekt')).toBeInTheDocument();
+    expect(screen.queryByTestId('chat-vm-memory')).not.toBeInTheDocument();
+  });
+
   it('fremdes Projekt: Nur-Lese-Hinweis statt Eingabe, keine Modellwahl', async () => {
     renderChat(makeProject({ id: 'p1', name: 'Bobs Projekt', owner: bob }));
 

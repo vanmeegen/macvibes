@@ -2,6 +2,8 @@ import { parseTurnAttachments, type TurnAttachment } from '../attachments';
 import type { AgentEvent } from '../events';
 import { PREVIEW_STATUSES } from '../../preview/status';
 import type { PreviewStatus } from '../../preview/status';
+import { parseVmMemory } from '../../core/vmMemory';
+import type { VmMemory } from '../../core/vmMemory';
 
 /**
  * WS-Protokoll Host ↔ Agent-Daemon (in der VM). Der Daemon wählt sich beim
@@ -67,7 +69,12 @@ export type DaemonToHostMessage =
    * Preview-Status aus der VM (ADR 0001): der Daemon liest monit lokal und
    * pusht über die bestehende Verbindung — kein monit-Port-Mapping mehr.
    */
-  | { kind: 'preview-status'; status: PreviewStatus };
+  | { kind: 'preview-status'; status: PreviewStatus }
+  /**
+   * Arbeitsspeicher der VM aus /proc/meminfo — für die Speicheranzeige der
+   * Live-Session, gepusht wie der Preview-Status.
+   */
+  | { kind: 'vm-memory'; memory: VmMemory };
 
 /** Wire-Whitelist — nichts Unbekanntes vom Netz durchreichen (Werte: preview/status). */
 function isPreviewStatus(value: unknown): value is PreviewStatus {
@@ -156,6 +163,11 @@ export function parseDaemonToHost(raw: string): DaemonToHostMessage | null {
 
   if (msg['kind'] === 'preview-status' && isPreviewStatus(msg['status'])) {
     return { kind: 'preview-status', status: msg['status'] };
+  }
+
+  if (msg['kind'] === 'vm-memory') {
+    const memory = parseVmMemory(msg['memory']);
+    return memory === null ? null : { kind: 'vm-memory', memory };
   }
 
   return null;

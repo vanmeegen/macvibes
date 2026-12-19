@@ -25,9 +25,16 @@ import {
 } from './msbClient';
 import { PreviewStatusPoller } from './previewStatusPoller';
 import { PushedPreviewStatus } from './previewStatusPush';
+import { PushedVmMemory, VM_MEMORY_STALE_MS } from './vmMemoryPush';
 import { PortAllocator } from './portService';
 import { VM_BIN_DIR, VM_ETC_DIR, buildVmServices } from './vmServices';
-import type { PreviewStatus, SandboxContext, SandboxHandle, SandboxProvider } from './provider';
+import type {
+  PreviewStatus,
+  SandboxContext,
+  SandboxHandle,
+  SandboxProvider,
+  VmMemory,
+} from './provider';
 
 /** Konfiguration des Agent-Daemons (einziger Transport in die VM). */
 export interface AgentDaemonProviderConfig {
@@ -54,6 +61,11 @@ export interface MicrosandboxProviderConfig {
     sandbox: string,
     listener: (status: PreviewStatus) => void,
   ) => () => void;
+  /**
+   * Abo auf die vm-memory-Pushes des VM-Daemons (Speicheranzeige der
+   * Live-Session) — wie subscribePreviewStatus. Rückgabe: Abbestellen.
+   */
+  subscribeVmMemory: (sandbox: string, listener: (memory: VmMemory) => void) => () => void;
   /**
    * Warten, bis der Gast-Agent-Endpunkt bereit ist. Injizierbar, damit der
    * Aufräumpfad bei einem fehlgeschlagenen Start testbar ist (Default:
@@ -212,14 +224,20 @@ export class MicrosandboxSandboxProvider implements SandboxProvider {
     });
     poller.start();
 
+    // Speicheranzeige: der Daemon misst in der VM und pusht alle 10 s.
+    const memory = new PushedVmMemory({ staleMs: VM_MEMORY_STALE_MS });
+    const unsubscribeMemory = this.config.subscribeVmMemory(name, (value) => memory.receive(value));
+
     return {
       previewHostPort: hostPort,
       previewStatus: (): PreviewStatus => poller.getStatus(),
+      vmMemory: (): VmMemory | null => memory.current(),
       stop: async () => {
         // Token SOFORT entwerten: ein aus der VM abgeflossenes Token öffnete
         // sonst Credential- und Egress-Proxy noch lange nach ihrem Ende.
         this.config.agentDaemon.revokeToken(name);
         unsubscribeStatus();
+        unsubscribeMemory();
         poller.stop();
         try {
           await this.stopVm(name);
