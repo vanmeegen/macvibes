@@ -47,7 +47,7 @@
   },
   "lint-staged": {
     "*.{ts,tsx}": [
-      "oxlint --fix",
+      "oxlint --fix --no-error-on-unmatched-pattern",
       "bun fmt"
     ],
     "*.{json,md,css,html,yml,yaml}": [
