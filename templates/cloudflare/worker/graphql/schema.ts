@@ -2,7 +2,8 @@ import SchemaBuilder from '@pothos/core';
 import { desc } from 'drizzle-orm';
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
 import { GraphQLError } from 'graphql';
-import { scores, type Score } from '../db/schema';
+import { scores } from '../db/schema';
+import type { Score } from '../db/schema';
 
 export interface GraphQLContext {
   db: DrizzleD1Database;
