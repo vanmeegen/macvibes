@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite-plus';
 import react from '@vitejs/plugin-react';
 
 // Für E2E-Läufe zeigt der Proxy auf einen isolierten Test-Server (eigener Port).

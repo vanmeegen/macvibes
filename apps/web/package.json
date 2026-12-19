@@ -4,11 +4,11 @@
   "version": "0.9.1",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "vp dev",
+    "build": "tsc -b && vp build",
     "typecheck": "tsc -b --force",
     "lint": "oxlint --deny-warnings",
-    "test": "vitest run",
+    "test": "vp test run",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
     "e2e:live": "playwright test --config playwright.live.config.ts",
@@ -38,7 +38,7 @@
     "jsdom": "^31.0.1",
     "tree-kill": "^1.2.2",
     "typescript": "7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vite-plus": "1.11.1"
   }
 }
