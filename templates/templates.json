@@ -13,6 +13,13 @@
       "dir": "fullstack",
       "devCommand": "bun run dev",
       "previewPort": 5173
+    },
+    {
+      "name": "Cloudflare (Worker + GraphQL + D1)",
+      "description": "Kostenlos bei Cloudflare hostbar: ein Worker liefert React + MobX (Vite) und eine GraphQL-API (Yoga + Pothos) aus, Daten in D1 (SQLite) über Drizzle ORM. Deploy mit einem Befehl (bun run deploy) — ideal für kleine Apps mit geteilten Daten wie Highscores.",
+      "dir": "cloudflare",
+      "devCommand": "bun run dev",
+      "previewPort": 5173
     }
   ]
 }

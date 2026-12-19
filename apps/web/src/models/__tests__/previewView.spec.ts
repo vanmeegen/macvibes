@@ -1,5 +1,5 @@
 import type { PreviewStatus } from '../../api/types';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { derivePreviewView } from '../previewView';
 
 describe('derivePreviewView', () => {

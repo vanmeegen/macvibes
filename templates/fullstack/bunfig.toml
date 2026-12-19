@@ -1,0 +1,4 @@
+[test]
+# `bun test` gilt nur dem Server (bun:sqlite); die Web-Tests laufen über Vitest:
+# `bun run test` im Wurzelverzeichnis startet beide.
+root = "apps/server"

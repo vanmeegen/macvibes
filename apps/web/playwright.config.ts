@@ -72,7 +72,10 @@ export default defineConfig({
       },
     },
     {
-      command: `bunx vite --port ${E2E_WEB_PORT} --strictPort`,
+      // --bypass-lock: Vite 8.4 verweigert sonst einen zweiten Dev-Server im
+      // selben Projekt — E2E soll aber neben einem laufenden `bun run dev`
+      // laufen (eigene Ports, s. o.).
+      command: `bunx vp dev --port ${E2E_WEB_PORT} --strictPort --bypass-lock`,
       url: `http://localhost:${E2E_WEB_PORT}`,
       reuseExistingServer: false,
       env: {

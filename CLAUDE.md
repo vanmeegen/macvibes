@@ -100,7 +100,9 @@ unmonitor` ≙ `failed`). Der Host **liest** den Status nur: der
   - `testing/` — geteilte Test-Hilfen (DB, Temp-Verzeichnisse, Fixtures) für
     die Tests aller Schichten.
 
-- **`apps/web`** — React + MobX + MUI, Vite. Presentation-Model-Pattern:
+- **`apps/web`** — React + MobX + MUI, gebaut mit Vite+ (`vp dev`/`vp build`/
+  `vp test`; Vite 8 + Vitest aus `vite-plus`, Test-Importe aus
+  `vite-plus/test`). Presentation-Model-Pattern:
   Stores/Models unter `models/` (u. a. `ChatPageModel` für den Lebenszyklus
   der Chat-Seite, `AdminUsersStore`, `NameDialogModel`), logikfreie Seiten
   unter `pages/` mit ihren Teil-Komponenten in `pages/chat/`, `pages/projects/`
@@ -111,8 +113,14 @@ unmonitor` ≙ `failed`). Der Host **liest** den Status nur: der
   Node-only-Helfer, die Server UND Skripte teilen (`macvibesHomeDir`,
   `parseEnvFile`, `supportsPosixModes`).
 - **`templates/`** — Projekt-Vorlagen (NICHT Teil der Workspaces), dynamisch
-  aus `templates.json` gelesen. `pwa` ist Bun-nativ (kein Vite), `fullstack`
-  spiegelt den macvibes-Stack.
+  aus `templates.json` gelesen. `pwa` ist Bun-nativ (kein Vite; Oxlint, Oxfmt
+  und `tsc`), `fullstack` spiegelt den macvibes-Stack, das Frontend mit Vite+
+  (`vp`: Vite 8, Vitest, Oxlint, Oxfmt, tsrs-Typecheck). Beide laufen unter
+  Bun allein. `cloudflare` ist kostenlos bei Cloudflare deploybar (Worker +
+  GraphQL + D1; der Worker läuft in workerd, nicht Bun); dessen Toolchain
+  (`cf`, Vite+) braucht echtes Node ≥ 22.18: das Template bringt Node als
+  `optionalDependency` selbst mit — die VM bleibt Bun-only. Alle drei
+  formatieren sich mit Oxfmt und stehen deshalb in der `.prettierignore`.
 
 Datenfluss: Projekt anlegen → Orphan-Branch `<user>/<slug>` im lokalen
 Bare-Repo `~/macvibes/macvibes-apps.git` → beim Öffnen forkt die VM den

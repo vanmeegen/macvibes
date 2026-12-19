@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { agentWorkingLabel, formatTimestamp, projectStatusChip } from '../projectPresentation';
 
 describe('agentWorkingLabel — sichtbares Boot-Feedback statt gefühltem Hänger', () => {
