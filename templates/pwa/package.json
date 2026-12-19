@@ -1,26 +1,30 @@
 {
   "name": "app",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "bun server.ts",
-    "build": "tsc --noEmit && bun build.ts",
+    "build": "bun run typecheck && bun build.ts",
+    "check": "oxfmt --check && oxlint --deny-warnings && tsc --noEmit",
     "typecheck": "tsc --noEmit",
+    "format": "oxfmt && oxlint --fix",
     "test": "bun test"
   },
   "dependencies": {
-    "mobx": "^7.1.7",
+    "mobx": "^7.1.8",
     "mobx-react-lite": "^5.1.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "recharts": "^3.11.1",
+    "recharts": "^3.11.3",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
-    "@types/react": "^19.3.2",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "typescript": "^7.0.2"
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "typescript": "^7.1.2"
   }
 }
