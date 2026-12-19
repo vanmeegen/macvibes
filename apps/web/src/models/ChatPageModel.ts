@@ -2,6 +2,7 @@ import { makeAutoObservable, reaction, type IReactionDisposer } from 'mobx';
 import type { Project } from '../api/types';
 import { ChatScrollModel } from './ChatScrollModel';
 import type { ChatStore } from './ChatStore';
+import { deriveMemoryView, type MemoryView } from './memoryView';
 import { derivePreviewView, type PreviewView } from './previewView';
 import { agentWorkingLabel } from './projectPresentation';
 import type { ProjectsStore } from './ProjectsStore';
@@ -215,6 +216,12 @@ export class ChatPageModel {
         httpsGatewayPort: this.projectsStore.previewGatewayHttpsPort,
       },
     );
+  }
+
+  /** Speicheranzeige der Live-Session: VM-Speicher, nur bei laufender Sandbox. */
+  get memory(): MemoryView | null {
+    const project = this.project;
+    return deriveMemoryView(project?.sandboxStatus === 'running' ? project.vmMemory : null);
   }
 
   toggleChatCollapsed(): void {

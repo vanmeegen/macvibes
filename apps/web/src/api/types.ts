@@ -36,6 +36,15 @@ export interface Project {
   /** Läuft gerade ein Agent-Turn in diesem Projekt? */
   turnActive: boolean;
   previewStatus: PreviewStatus;
+  /** Arbeitsspeicher der laufenden VM (alle 10 s gemeldet) — sonst null. */
+  vmMemory: VmMemory | null;
+}
+
+/** Arbeitsspeicher einer Projekt-VM (Server: core/vmMemory). */
+export interface VmMemory {
+  totalBytes: number;
+  availableBytes: number;
+  usedBytes: number;
 }
 
 /** Wählbares Agenten-Modell (Katalog vom Server). */

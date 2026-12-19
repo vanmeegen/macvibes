@@ -239,6 +239,13 @@ beforeAll(async () => {
           listener(notification.message.status);
         }
       }),
+    // Speicheranzeige: derselbe Push-Weg wie der Preview-Status, live geprüft.
+    subscribeVmMemory: (sandbox, listener) =>
+      gateway.subscribe(sandbox, (notification) => {
+        if (notification.kind === 'message' && notification.message.kind === 'vm-memory') {
+          listener(notification.message.memory);
+        }
+      }),
   });
 
   uploadsDir = uploadsDirFor(home, PROJECT_ID);
@@ -306,6 +313,17 @@ describe.skipIf(!enabled)(
           await Bun.sleep(500);
         }
         expect(handle!.previewStatus()).toBe('ready');
+
+        // Speicheranzeige: der Daemon meldet den VM-Speicher (memoryMib: 1024).
+        const memoryStart = Date.now();
+        while (handle!.vmMemory?.() == null && Date.now() - memoryStart < 30_000) {
+          await Bun.sleep(500);
+        }
+        const memory = handle!.vmMemory?.() ?? null;
+        expect(memory).not.toBeNull();
+        expect(memory!.totalBytes).toBeGreaterThan(512 * 1024 * 1024);
+        expect(memory!.totalBytes).toBeLessThanOrEqual(1024 * 1024 * 1024);
+        expect(memory!.availableBytes).toBeLessThan(memory!.totalBytes);
       },
       { timeout: 300_000 },
     );

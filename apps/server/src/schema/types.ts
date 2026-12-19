@@ -1,5 +1,6 @@
 import type { TemplateEntry } from '@macvibes/shared';
 import { effectiveAgentModel, type AgentModelInfo } from '../agent/agentModel';
+import type { VmMemory } from '../core/vmMemory';
 import type { ChatAttachmentRow, ChatMessageRow, UserRow } from '../db/schema';
 import type { ChatEventPayload } from '../services/chatService';
 import type { ProjectWithOwner } from '../services/projectsService';
@@ -27,6 +28,19 @@ TemplateRef.implement({
   }),
 });
 
+/**
+ * Arbeitsspeicher der Projekt-VM (Speicheranzeige der Live-Session). Float
+ * statt Int: GraphQL-Int ist 32 Bit, Bytes einer 4-GiB-VM passen nicht hinein.
+ */
+export const VmMemoryRef = builder.objectRef<VmMemory>('VmMemory');
+VmMemoryRef.implement({
+  fields: (t) => ({
+    totalBytes: t.exposeFloat('totalBytes'),
+    availableBytes: t.exposeFloat('availableBytes'),
+    usedBytes: t.float({ resolve: (memory) => memory.totalBytes - memory.availableBytes }),
+  }),
+});
+
 export const ProjectRef = builder.objectRef<ProjectWithOwner>('Project');
 ProjectRef.implement({
   fields: (t) => ({
@@ -49,6 +63,12 @@ ProjectRef.implement({
     }),
     previewStatus: t.string({
       resolve: (project, _args, ctx) => ctx.sandboxManager.previewStatus(project.id),
+    }),
+    /** Speicher der laufenden VM, alle 10 s aus der VM gemeldet — sonst null. */
+    vmMemory: t.field({
+      type: VmMemoryRef,
+      nullable: true,
+      resolve: (project, _args, ctx) => ctx.sandboxManager.vmMemory(project.id),
     }),
   }),
 });

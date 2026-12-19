@@ -157,6 +157,23 @@ describe('parseDaemonToHost', () => {
     expect(parseDaemonToHost(JSON.stringify({ kind: 'preview-status' }))).toBeNull();
   });
 
+  test('vm-memory wird geparst (Speicheranzeige der Live-Session)', () => {
+    expect(
+      parseDaemonToHost(
+        JSON.stringify({ kind: 'vm-memory', memory: { totalBytes: 4096, availableBytes: 1024 } }),
+      ),
+    ).toEqual({ kind: 'vm-memory', memory: { totalBytes: 4096, availableBytes: 1024 } });
+  });
+
+  test('vm-memory mit unplausiblen Werten ergibt null', () => {
+    expect(
+      parseDaemonToHost(
+        JSON.stringify({ kind: 'vm-memory', memory: { totalBytes: 1, availableBytes: 9 } }),
+      ),
+    ).toBeNull();
+    expect(parseDaemonToHost(JSON.stringify({ kind: 'vm-memory' }))).toBeNull();
+  });
+
   test('unbekannte Event-Typen und kaputte Nachrichten ergeben null', () => {
     expect(parseDaemonToHost('{ kaputt')).toBeNull();
     expect(

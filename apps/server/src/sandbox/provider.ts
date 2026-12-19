@@ -1,6 +1,7 @@
+import type { VmMemory } from '../core/vmMemory';
 import type { PreviewStatus } from '../preview/status';
 
-export type { PreviewStatus };
+export type { PreviewStatus, VmMemory };
 
 export type SandboxStatus = 'starting' | 'running' | 'stopping' | 'stopped';
 
@@ -24,6 +25,12 @@ export interface SandboxHandle {
   previewHostPort: number;
   /** Aktueller Zustand des Dev-Servers (für das UI-Overlay). */
   previewStatus(): PreviewStatus;
+  /**
+   * Arbeitsspeicher der VM für die Speicheranzeige der Live-Session — null,
+   * solange kein frischer Befund vorliegt. Fehlt die Methode, hat der
+   * Provider keine eigene VM (Prozess-Provider: der Host ist kein Maßstab).
+   */
+  vmMemory?(): VmMemory | null;
   stop(): Promise<void>;
 }
 

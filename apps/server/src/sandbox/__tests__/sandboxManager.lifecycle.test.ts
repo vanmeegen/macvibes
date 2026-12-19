@@ -384,6 +384,54 @@ describe('previewStatus während des Boots (N6)', () => {
   });
 });
 
+/** Speicheranzeige der Live-Session: der Manager reicht den VM-Befund durch. */
+describe('vmMemory', () => {
+  test('liefert den Befund der laufenden Sandbox', async () => {
+    const { manager, provider } = setup();
+    await manager.enter(ctx('p1'), 'u1');
+    expect(manager.vmMemory('p1')).toBeNull();
+    provider.vmMemoryVon.set('p1', { totalBytes: 4096, availableBytes: 1024 });
+    expect(manager.vmMemory('p1')).toEqual({ totalBytes: 4096, availableBytes: 1024 });
+  });
+
+  test('ohne laufende Sandbox (unbekannt, startend, gestoppt) gibt es keinen Befund', async () => {
+    const t = torProvider();
+    const manager = new SandboxManager({
+      provider: t.provider,
+      graceMs: 10_000,
+      idleMs: 10_000,
+      maxSandboxes: 8,
+    });
+    expect(manager.vmMemory('unbekannt')).toBeNull();
+    const start = manager.enter(ctx('p1'), 'u1');
+    await t.warteAufTor('p1');
+    expect(manager.vmMemory('p1')).toBeNull();
+    t.freigeben('p1');
+    await start;
+
+    const { manager: zweiter, provider } = setup();
+    provider.vmMemoryVon.set('p2', { totalBytes: 4096, availableBytes: 1024 });
+    await zweiter.enter(ctx('p2'), 'u1');
+    await zweiter.stop('p2');
+    expect(zweiter.vmMemory('p2')).toBeNull();
+  });
+
+  test('ein Handle ohne Speicherbefund (Prozess-Provider) ergibt null', async () => {
+    const t = torProvider();
+    const manager = new SandboxManager({
+      provider: t.provider,
+      graceMs: 10_000,
+      idleMs: 10_000,
+      maxSandboxes: 8,
+    });
+    const start = manager.enter(ctx('p1'), 'u1');
+    await t.warteAufTor('p1');
+    t.freigeben('p1');
+    await start;
+    expect(manager.vmMemory('p1')).toBeNull();
+  });
+});
+
 /**
  * N7 aus dem Zustandsmaschinen-Audit: msb startet Sandboxes mit .replace() —
  * eine nach einem Hot-Reload verwaiste, noch laufende VM gleichen Namens wird
