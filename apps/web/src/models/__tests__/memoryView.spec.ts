@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { deriveMemoryView } from '../memoryView';
 
 const MIB = 1024 ** 2;
