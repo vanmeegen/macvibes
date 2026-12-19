@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { runInAction } from 'mobx';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { gqlRequest } from '../../api/graphqlClient';
 import { makeAuthStore, makeProject, makeTemplate, makeUser } from '../../__tests__/factories';
 import type { AuthStore } from '../../models/AuthStore';

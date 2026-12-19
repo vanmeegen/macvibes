@@ -1,5 +1,5 @@
 import { runInAction } from 'mobx';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { gqlRequest } from '../../api/graphqlClient';
 import type { Project } from '../../api/types';
 import { makeAuthStore, makeProject, makeTemplate, makeUser } from '../../__tests__/factories';

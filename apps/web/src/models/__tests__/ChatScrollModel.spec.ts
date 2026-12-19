@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { ChatScrollModel } from '../ChatScrollModel';
 
 /** Liste mit 1000 px Inhalt in einem 400 px hohen Fenster — Ende bei scrollTop 600. */

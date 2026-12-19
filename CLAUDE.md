@@ -100,7 +100,9 @@ unmonitor` ≙ `failed`). Der Host **liest** den Status nur: der
   - `testing/` — geteilte Test-Hilfen (DB, Temp-Verzeichnisse, Fixtures) für
     die Tests aller Schichten.
 
-- **`apps/web`** — React + MobX + MUI, Vite. Presentation-Model-Pattern:
+- **`apps/web`** — React + MobX + MUI, gebaut mit Vite+ (`vp dev`/`vp build`/
+  `vp test`; Vite 8 + Vitest aus `vite-plus`, Test-Importe aus
+  `vite-plus/test`). Presentation-Model-Pattern:
   Stores/Models unter `models/` (u. a. `ChatPageModel` für den Lebenszyklus
   der Chat-Seite, `AdminUsersStore`, `NameDialogModel`), logikfreie Seiten
   unter `pages/` mit ihren Teil-Komponenten in `pages/chat/`, `pages/projects/`

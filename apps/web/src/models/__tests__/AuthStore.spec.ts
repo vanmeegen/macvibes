@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { gqlRequest } from '../../api/graphqlClient';
 import { makeUser } from '../../__tests__/factories';
 import { AuthStore } from '../AuthStore';
