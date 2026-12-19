@@ -114,8 +114,11 @@ unmonitor` ≙ `failed`). Der Host **liest** den Status nur: der
   aus `templates.json` gelesen. `pwa` ist Bun-nativ (kein Vite; Oxlint, Oxfmt
   und `tsc`), `fullstack` spiegelt den macvibes-Stack, das Frontend mit Vite+
   (`vp`: Vite 8, Vitest, Oxlint, Oxfmt, tsrs-Typecheck). Beide laufen unter
-  Bun allein — die VM hat kein Node. Beide formatieren sich mit Oxfmt und
-  stehen deshalb in der `.prettierignore`.
+  Bun allein. `cloudflare` ist kostenlos bei Cloudflare deploybar (Worker +
+  GraphQL + D1; der Worker läuft in workerd, nicht Bun); dessen Toolchain
+  (`cf`, Vite+) braucht echtes Node ≥ 22.18: das Template bringt Node als
+  `optionalDependency` selbst mit — die VM bleibt Bun-only. Alle drei
+  formatieren sich mit Oxfmt und stehen deshalb in der `.prettierignore`.
 
 Datenfluss: Projekt anlegen → Orphan-Branch `<user>/<slug>` im lokalen
 Bare-Repo `~/macvibes/macvibes-apps.git` → beim Öffnen forkt die VM den
