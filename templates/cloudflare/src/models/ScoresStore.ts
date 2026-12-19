@@ -9,14 +9,20 @@ export interface Score {
 
 interface GraphQLResponse<T> {
   data?: T;
-  errors?: { message: string }[];
+  errors?: Array<{ message: string }>;
 }
 
 // Gleiche Origin wie der Worker. Liegt das Frontend woanders (z. B. GitHub
 // Pages), hier die volle URL des Workers eintragen.
 const GRAPHQL_URL = '/graphql';
 
-async function graphqlRequest<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
+type GraphQLVariables = Record<string, string | number | boolean | null>;
+
+function isGraphQLResponse<T>(value: unknown): value is GraphQLResponse<T> {
+  return typeof value === 'object' && value !== null && ('data' in value || 'errors' in value);
+}
+
+async function graphqlRequest<T>(query: string, variables?: GraphQLVariables): Promise<T> {
   const response = await fetch(GRAPHQL_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -25,7 +31,10 @@ async function graphqlRequest<T>(query: string, variables?: Record<string, unkno
   if (!response.ok) {
     throw new Error(`GraphQL-Anfrage fehlgeschlagen: HTTP ${response.status}`);
   }
-  const payload = (await response.json()) as GraphQLResponse<T>;
+  const payload: unknown = await response.json();
+  if (!isGraphQLResponse<T>(payload)) {
+    throw new Error('Antwort ist keine GraphQL-Antwort.');
+  }
   if (payload.errors && payload.errors.length > 0) {
     throw new Error(payload.errors.map((e) => e.message).join('; '));
   }
@@ -43,7 +52,7 @@ const SCORE_FIELDS = 'id player points createdAt';
  * Komponenten sind reine `observer` ohne eigene Logik.
  */
 export class ScoresStore {
-  scores: Score[] = [];
+  scores: Array<Score> = [];
   player = '';
   points = '';
   loading = false;
@@ -72,7 +81,7 @@ export class ScoresStore {
 
   async load(): Promise<void> {
     await this.run('Highscores konnten nicht geladen werden', async () => {
-      const data = await graphqlRequest<{ topScores: Score[] }>(
+      const data = await graphqlRequest<{ topScores: Array<Score> }>(
         `query { topScores(limit: 10) { ${SCORE_FIELDS} } }`,
       );
       runInAction(() => {
@@ -105,11 +114,11 @@ export class ScoresStore {
     this.error = null;
     try {
       await action();
-    } catch (err) {
+    } catch (error) {
       // Fehler niemals verschlucken: loggen und sichtbar im UI melden.
-      console.error(`${context}:`, err);
+      console.error(`${context}:`, error);
       runInAction(() => {
-        this.error = err instanceof Error ? err.message : String(err);
+        this.error = error instanceof Error ? error.message : String(error);
       });
     } finally {
       runInAction(() => {

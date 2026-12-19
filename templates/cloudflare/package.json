@@ -1,17 +1,18 @@
 {
   "name": "app",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler d1 migrations apply DB --local && vite",
-    "build": "vite build",
-    "preview": "vite build && vite preview",
-    "deploy": "vite build && wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "dev": "bun scripts/node.ts vp dev",
+    "build": "bun scripts/node.ts cf build",
+    "deploy": "bun scripts/node.ts cf deploy",
+    "check": "bun scripts/node.ts cf workers types && bun scripts/node.ts vp check",
+    "typecheck": "bun scripts/node.ts cf workers types && bun scripts/node.ts vp check --no-fmt --no-lint",
+    "format": "bun scripts/node.ts vp fmt",
+    "test": "bun scripts/node.ts vp test",
     "db:generate": "drizzle-kit generate",
-    "cf:login": "wrangler login",
-    "cf:setup": "wrangler d1 create macvibes-app --location weur",
-    "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json"
+    "cf:login": "bun scripts/node.ts cf auth login"
   },
   "dependencies": {
     "@pothos/core": "^4.18.1",
@@ -24,15 +25,27 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.3",
-    "@cloudflare/workers-types": "^5.20261217.1",
+    "@cloudflare/oxlint-config": "0.3.0",
+    "@cloudflare/vite-plugin": "^2.2.0",
+    "@cloudflare/vitest-plugin": "^1.13.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.2",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "cf": "^1.2.0",
     "drizzle-kit": "^0.31.11",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
-    "wrangler": "^4.176.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vite-plus": "1.11.1",
+    "vitest": "5.1.2"
+  },
+  "optionalDependencies": {
+    "node-linux-arm64": "26.15.1",
+    "node-linux-x64": "26.15.1",
+    "node-win-x64": "26.15.1"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vitest": "5.1.2"
   }
 }
