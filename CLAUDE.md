@@ -111,8 +111,11 @@ unmonitor` ≙ `failed`). Der Host **liest** den Status nur: der
   Node-only-Helfer, die Server UND Skripte teilen (`macvibesHomeDir`,
   `parseEnvFile`, `supportsPosixModes`).
 - **`templates/`** — Projekt-Vorlagen (NICHT Teil der Workspaces), dynamisch
-  aus `templates.json` gelesen. `pwa` ist Bun-nativ (kein Vite), `fullstack`
-  spiegelt den macvibes-Stack.
+  aus `templates.json` gelesen. `pwa` ist Bun-nativ (kein Vite; Oxlint, Oxfmt
+  und `tsc`), `fullstack` spiegelt den macvibes-Stack, das Frontend mit Vite+
+  (`vp`: Vite 8, Vitest, Oxlint, Oxfmt, tsrs-Typecheck). Beide laufen unter
+  Bun allein — die VM hat kein Node. Beide formatieren sich mit Oxfmt und
+  stehen deshalb in der `.prettierignore`.
 
 Datenfluss: Projekt anlegen → Orphan-Branch `<user>/<slug>` im lokalen
 Bare-Repo `~/macvibes/macvibes-apps.git` → beim Öffnen forkt die VM den

@@ -21,6 +21,8 @@ Vite, kein Bundler**. Der Dev-Server läuft in dieser Umgebung **bereits**
 
 - Baue in die **bestehende React-Struktur** ein (neue Dateien unter `src/…`), lege
   **keine** eigenständige `*.html` neben `index.html` an — die wird nicht ausgeliefert.
-- Verfügbare Libs: React 18, MobX + mobx-react-lite, Recharts (Charts), xlsx (Excel).
-- Nach dem Bauen kurz `bun run typecheck` laufen lassen und Fehler beheben.
+- Verfügbare Libs: React 19, MobX + mobx-react-lite, Recharts (Charts), xlsx (Excel).
+- Tests mit `bun test` (`import … from 'bun:test'`), z. B. `src/models/__tests__/`.
+- Nach dem Bauen `bun run check` (Oxfmt, Oxlint, Typecheck) und `bun run test` laufen
+  lassen und Fehler beheben. `bun run format` behebt Format und einfache Lint-Funde.
 - Dateien mit **relativen Pfaden** im Projektverzeichnis anlegen (nicht nach `/home/...`).
