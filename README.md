@@ -36,7 +36,7 @@ apps/
   server/   Bun.serve + GraphQL, Sandbox- & Agent-Orchestrierung
 packages/
   shared/   Zod-Validierung, Domain-Konstanten
-templates/  Projekt-Vorlagen (pwa, fullstack) — nicht Teil der Workspaces
+templates/  Projekt-Vorlagen (pwa, fullstack, cloudflare) — nicht Teil der Workspaces
 scripts/    dev, setup, doctor, shutdown (Bun-TS)
 docs/       ADRs, Diagramme, Windows-Portierung, Archiv
 ```

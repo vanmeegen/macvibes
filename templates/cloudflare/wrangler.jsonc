@@ -1,0 +1,24 @@
+{
+  // Cloudflare-Konfiguration: ein Worker liefert das Frontend (statische
+  // Assets aus dem Vite-Build) UND die GraphQL-API unter /graphql aus.
+  // Pro App einen eigenen `name` und `database_name` wählen.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "macvibes-app",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "assets": {
+    "not_found_handling": "single-page-application",
+    // /graphql immer an den Worker, auch bei Browser-Navigation (GraphiQL).
+    "run_worker_first": ["/graphql"],
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      // Ohne database_id sucht wrangler die Datenbank über diesen Namen;
+      // angelegt wird sie einmalig mit `bun run cf:setup` (siehe README).
+      "database_name": "macvibes-app",
+      "migrations_dir": "drizzle",
+    },
+  ],
+}

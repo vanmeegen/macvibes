@@ -6,6 +6,9 @@ apps/server/drizzle
 apps/server/data
 templates/*/node_modules
 templates/*/dist
+templates/*/.wrangler
+# Von drizzle-kit generiert (wie apps/server/drizzle).
+templates/cloudflare/drizzle
 # Security-Scan-Rohdaten (Claude-Security-Plugin): über die Root-.gitignore
 # ausgeschlossen; hier zusätzlich, damit format:check nie an unformatierbaren
 # Artefakten bricht.

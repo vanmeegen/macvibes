@@ -112,7 +112,8 @@ unmonitor` ≙ `failed`). Der Host **liest** den Status nur: der
   `parseEnvFile`, `supportsPosixModes`).
 - **`templates/`** — Projekt-Vorlagen (NICHT Teil der Workspaces), dynamisch
   aus `templates.json` gelesen. `pwa` ist Bun-nativ (kein Vite), `fullstack`
-  spiegelt den macvibes-Stack.
+  spiegelt den macvibes-Stack, `cloudflare` ist kostenlos bei Cloudflare
+  deploybar (Worker + GraphQL + D1; der Worker läuft in workerd, nicht Bun).
 
 Datenfluss: Projekt anlegen → Orphan-Branch `<user>/<slug>` im lokalen
 Bare-Repo `~/macvibes/macvibes-apps.git` → beim Öffnen forkt die VM den
